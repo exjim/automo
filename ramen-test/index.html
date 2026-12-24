@@ -295,7 +295,7 @@ async function start() {
     $("#nav").innerHTML = "";
     return pwDialog(true);
   }
-  if (!tab) tab = isAdmin() ? "ads" : "mine";
+  if (!tab) tab = isAdmin() ? "ads" : "dev";
   draw();
 }
 function draw() {
@@ -307,7 +307,7 @@ function draw() {
   });
   const n = isAdmin() ? pending().length : 0, ab = $("#nav").querySelector('[data-t="approvals"]');
   if (ab && n) ab.innerHTML += ` <span class="badge wait">${n}</span>`;
-  ({ remote, ads, approvals, mine, stores, devices, releases, users, reports })[tab]();
+  ({ dev, remote, ads, approvals, mine, stores, devices, releases, users, reports })[tab]();
 }
 const pending = () => S.stores.filter((s) => s.request && s.request.status === "pending");
 const ad = (id) => S.ads.find((a) => a.id === id);
@@ -956,6 +956,81 @@ async function remote() {
   });
   $("#rvol").onchange = (e) => send("volume", { level: +e.target.value });
 }
+let dsid = "", dno = 0;
+async function dev() {
+  const { stores: list } = await api("GET", "/api/dev");
+  if (tab !== "dev") return;
+  const s = list.find((x) => x.id === dsid) || list[0];
+  const head = `<div class="qhead"><h2 class="formtitle">장비별 광고</h2></div><p class="sub">장비 번호를 고른 뒤 그 장비에 나갈 광고를 넣고 빼기 · 승인된 가게 광고 안에서 바로 반영</p>`;
+  if (!s) {
+    $("#view").innerHTML = head + '<div class="panel"><div class="empty">등록된 가게 없음</div></div>';
+    return;
+  }
+  dsid = s.id;
+  const d = s.devices.find((x) => x.no === dno) || s.devices[0];
+  dno = d ? d.no : 0;
+  const off = d ? s.ads.filter((i) => !d.ads.includes(i)) : [];
+  const row = (id, i, inList) => `<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:nowrap"><img src="${thumbSrc(ad(id))}" alt="" style="width:56px;height:35px;object-fit:cover;border-radius:4px;background:#000">
+    <span style="flex:1;min-width:0">${inList ? `${i + 1}. ` : ""}${esc(ad(id).name)}</span>
+    ${inList ? `<button class="btn sm" data-up="${i}" ${i ? "" : "disabled"} aria-label="위로">↑</button><button class="btn sm danger" data-rm="${id}">빼기</button>` : `<button class="btn sm solid" data-add="${id}">넣기</button>`}</div>`;
+  $("#view").innerHTML = head + (list.length > 1 ? `<div class="field"><label>가게</label><select class="inp" id="dst">${list.map((x) => `<option value="${x.id}" ${x.id === s.id ? "selected" : ""}>${esc(x.name)} (장비 ${x.devices.length}대)</option>`).join("")}</select></div>` : "") + `<div class="row" style="margin-bottom:14px"><div class="seg">${s.devices.map((x) => `<button class="btn sm ${x.no === dno ? "on" : ""}" data-no="${x.no}">${x.no}번 장비${x.custom ? " ●" : ""}</button>`).join("")}</div><button class="btn sm" id="dadd">+ 장비 추가</button></div>` + (!d ? '<div class="panel"><div class="empty">장비 없음 · 「+ 장비 추가」</div></div>' : `<div class="panel"><div class="panel-h"><h3>${esc(s.name)} ${d.no}번 장비</h3><span class="badge ${d.custom ? "wait" : "gray"}">${d.custom ? "따로 편성" : "가게 편성 따름"}</span></div><div class="panel-b">
+    <div class="screen tap" id="dscr" style="max-width:520px"><span class="tag">${d.no}번 장비</span>${d.ads.length ? '<span class="peek">▶ 눌러서 광고 미리보기</span>' : ""}</div>
+    <h3 style="margin:16px 0 0">나가는 광고 ${d.ads.length}개</h3>${d.ads.map((id, i) => row(id, i, true)).join("") || '<p class="muted">없음 · 이 장비에는 광고가 나가지 않습니다</p>'}
+    ${off.length ? `<h3 style="margin:16px 0 0">뺀 광고</h3>${off.map((id) => row(id, 0, false)).join("")}` : ""}
+    <div class="row" style="margin-top:14px">${d.custom ? '<button class="btn" id="dfollow">가게 편성으로 되돌리기</button>' : ""}<button class="btn danger" id="ddel">이 장비 삭제</button></div></div></div>`);
+  const redo = async (f) => {
+    try {
+      await f();
+      await load();
+      await dev();
+    } catch (e) {
+      if (e.message !== "login") alert(e.message);
+    }
+  };
+  const set = (ads2) => redo(() => api("PUT", "/api/dev/" + d.id, { ads: ads2 }));
+  if ($("#dst")) $("#dst").onchange = (e) => {
+    dsid = e.target.value;
+    dno = 0;
+    dev();
+  };
+  on("[data-no]", "onclick", (el) => {
+    dno = +el.dataset.no;
+    dev();
+  });
+  $("#dadd").onclick = () => redo(async () => {
+    dno = (await api("POST", "/api/dev", { storeId: s.id })).no;
+  });
+  if (!d) return;
+  on("[data-rm]", "onclick", (el) => set(d.ads.filter((i) => i !== el.dataset.rm)));
+  on("[data-add]", "onclick", (el) => set([...d.ads, el.dataset.add]));
+  on("[data-up]", "onclick", (el) => {
+    const i = +el.dataset.up, a = d.ads.slice();
+    [a[i - 1], a[i]] = [a[i], a[i - 1]];
+    set(a);
+  });
+  if ($("#dfollow")) $("#dfollow").onclick = () => set(null);
+  $("#ddel").onclick = () => {
+    if (confirm(d.no + "번 장비를 삭제할까요?")) redo(() => api("DELETE", "/api/dev/" + d.id));
+  };
+  $("#dscr").onclick = () => {
+    const box = $("#dscr");
+    let v = box.querySelector("video");
+    const peek = box.querySelector(".peek");
+    if (v) {
+      v.remove();
+      if (peek) peek.hidden = false;
+      return;
+    }
+    if (!d.ads.length) return;
+    v = document.createElement("video");
+    v.muted = v.playsInline = true;
+    box.prepend(v);
+    peek.hidden = true;
+    rotate(v, d.ads.map(ad), box.querySelector(".tag"));
+  };
+}
+TABS_STORE.unshift(["dev", "장비별 광고"]);
+TABS_ADMIN.splice(TABS_ADMIN.findIndex((t) => t[0] === "devices") + 1, 0, ["dev", "장비별 광고"]);
 const mem = /* @__PURE__ */ new Map(), URLS = {};
 const idb = new Promise((ok) => {
   try {
@@ -1006,6 +1081,12 @@ const del = async (k) => {
 };
 const now = () => (/* @__PURE__ */ new Date()).toISOString(), newId = () => [...crypto.getRandomValues(new Uint8Array(4))].map((x) => x.toString(16).padStart(2, "0")).join("");
 const sha = async (s) => !(window.crypto && crypto.subtle) ? "plain:" + (typeof s === "string" ? s : s.byteLength) : [...new Uint8Array(await crypto.subtle.digest("SHA-256", s instanceof ArrayBuffer ? s : new TextEncoder().encode(s)))].map((x) => x.toString(16).padStart(2, "0")).join("");
+const mkDev = (id, storeId, no) => ({ id, no, name: no + "번 장비(가상)", storeId, custom: null, version: "1.0.0", freeBytes: 3e9, lastSeen: now(), playing: false, adId: null, volume: 50 });
+const nextNo = (D, sid) => Math.max(0, ...D.devices.filter((d) => d.storeId === sid).map((d) => d.no || 0)) + 1;
+const devAds = (D, d) => {
+  const s = D.stores.find((x) => x.id === d.storeId) || D.stores[0];
+  return d.custom ? d.custom.filter((i) => s.ads.includes(i)) : s.ads;
+};
 function fresh() {
   const ads2 = [["얼큰 라면", 1], ["치즈 토핑", 2], ["시원한 음료", 3]].map(([name, n]) => ({ id: "0000000" + n, sample: n, name, status: "ready", created: now(), srcW: 1280, srcH: 800, srcDur: 5, duration: 5, size: 12e4, proxy: true, thumb: true, fit: "fit", edit: { start: 0, end: 0, volume: 1, fit: "auto", rotate: 0 } }));
   const ids = ads2.map((a) => a.id);
@@ -1017,7 +1098,7 @@ function fresh() {
     reports: [],
     commands: {},
     stores: [{ id: "default", name: "기본", code: "S001", ads: [], offered: [] }, { id: "aaaaaaaa", name: "강남점", code: "S002", ads: ids.slice(0, 2), offered: ids }],
-    devices: [{ id: "SIM01", name: "강남점 1번(가상)", storeId: "aaaaaaaa", version: "1.0.0", freeBytes: 3e9, lastSeen: now(), playing: false, adId: null, volume: 50 }]
+    devices: [mkDev("SIM01", "aaaaaaaa", 1), mkDev("SIM02", "aaaaaaaa", 2)]
   };
 }
 const json = (o, code = 200) => new Response(JSON.stringify(o), { status: code, headers: { "Content-Type": "application/json" } });
@@ -1033,6 +1114,16 @@ async function mock(req, p) {
   const by = (l, id) => l.find((x2) => x2.id === id);
   if (!D.users.length) {
     D.users = [await mkUser("admin", "123456", "admin", void 0, "", false), await mkUser("store1", "000000", "store", "aaaaaaaa", "강남점", false)];
+    await put("db", D);
+  }
+  if (D.devices.some((d) => !d.no)) {
+    const old = D.devices.length === 1 && D.devices[0].id === "SIM01";
+    for (const d of D.devices) if (!d.no) {
+      d.no = nextNo(D, d.storeId);
+      d.name = d.no + "번 장비(가상)";
+      d.custom = null;
+    }
+    if (old) D.devices.push(mkDev("SIM02", D.devices[0].storeId, 2));
     await put("db", D);
   }
   if (p === "/api/demo/playlist") {
@@ -1082,6 +1173,37 @@ async function mock(req, p) {
     if (String(b.password || "").length < 6) return err("새 비밀번호는 6자 이상");
     me.hash = await sha(me.id + "|" + b.password);
     delete me.mustChange;
+    return save({ ok: true });
+  }
+  if (p === "/api/dev" && m === "GET") {
+    const stores2 = admin ? D.stores.filter((s) => s.id !== "default") : [mine2];
+    return json({ stores: stores2.map((s) => ({
+      id: s.id,
+      name: s.name,
+      ads: ready(s.ads).map((a) => a.id),
+      devices: D.devices.filter((d) => d.storeId === s.id).sort((a, b) => a.no - b.no).map((d) => ({ id: d.id, no: d.no, custom: !!d.custom, ads: ready(devAds(D, d)).map((a) => a.id) }))
+    })) });
+  }
+  if (p === "/api/dev" && m === "POST") {
+    const b = await body(), s = by(D.stores, admin ? b.storeId : mine2.id);
+    if (!s) return err("가게를 골라 주세요");
+    const no = nextNo(D, s.id);
+    D.devices.push(mkDev("SIM-" + newId(), s.id, no));
+    return save({ no });
+  }
+  if (x = /^\/api\/dev\/([\w.-]+)$/.exec(p)) {
+    const d = by(D.devices, x[1]);
+    if (!d || !admin && d.storeId !== mine2.id) return err("내 가게 장비가 아닙니다", 403);
+    if (m === "DELETE") {
+      D.devices = D.devices.filter((v) => v !== d);
+      return save({ ok: true });
+    }
+    const b = await body(), s = by(D.stores, d.storeId);
+    d.custom = Array.isArray(b.ads) ? [...new Set(b.ads)].filter((i) => s.ads.includes(i)) : null;
+    if (d.adId && !devAds(D, d).includes(d.adId)) {
+      d.adId = null;
+      d.playing = false;
+    }
     return save({ ok: true });
   }
   if (p === "/api/uploads" && m === "POST") {
@@ -1204,7 +1326,13 @@ async function mock(req, p) {
     }
     const b = await body();
     if ("name" in b) d.name = b.name;
-    if (b.storeId) d.storeId = b.storeId;
+    if (b.storeId && b.storeId !== d.storeId) {
+      d.no = nextNo(D, b.storeId);
+      d.storeId = b.storeId;
+      d.custom = null;
+      d.playing = false;
+      d.adId = null;
+    }
     return save(d);
   }
   if (p === "/api/users" && m === "POST") {
@@ -1255,12 +1383,12 @@ async function mock(req, p) {
     online: true,
     linked: true,
     state: { playing: d.playing, adId: d.adId, volume: d.volume },
-    ads: ready((by(D.stores, d.storeId) || D.stores[0]).ads).map((a) => ({ id: a.id, name: a.name }))
+    ads: ready(devAds(D, d)).map((a) => ({ id: a.id, name: a.name }))
   })) });
   if (x = /^\/api\/control\/devices\/([\w.:-]+)\/command$/.exec(p)) {
     const d = by(D.devices, decodeURIComponent(x[1])), b = await body();
     if (!d) return err("not found", 404);
-    const ads2 = ready((by(D.stores, d.storeId) || D.stores[0]).ads), arg = b.args || {};
+    const ads2 = ready(devAds(D, d)), arg = b.args || {};
     let note = "";
     if (b.name === "play") {
       if (!ads2.some((a) => a.id === arg.adId)) return err("이 매장에 편성된 광고가 아닙니다");
