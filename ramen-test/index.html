@@ -159,7 +159,7 @@ img.thumb[data-v]{cursor:pointer}
     <label for="lid">아이디</label><input class="inp" id="lid" autocomplete="username" autocapitalize="none">
     <label for="lpw">비밀번호</label><input class="inp" id="lpw" type="password" autocomplete="current-password">
     <button class="btn solid" style="width:100%;height:44px;margin-top:20px" id="lbtn">로그인</button>
-    <div class="note cap" id="lfirst" hidden style="margin-top:12px">처음 사용: 시험용 비밀번호(6자 이상)를 정해 주세요. 실제 비밀번호는 넣지 마세요.</div><div class="loginerr" id="lerr"></div>
+    <div class="note cap" id="lfirst" hidden style="margin-top:12px"></div><div class="loginerr" id="lerr"></div>
     <button type="button" class="btn" id="back" style="width:100%">← 처음 화면</button>
   </form>
 </div>
@@ -959,7 +959,7 @@ async function remote() {
 const mem = /* @__PURE__ */ new Map(), URLS = {};
 const idb = new Promise((ok) => {
   try {
-    const r = indexedDB.open("ramen-test", 1);
+    const r = indexedDB.open("ramen-test2", 1);
     r.onupgradeneeded = () => r.result.createObjectStore("kv");
     r.onsuccess = () => ok(r.result);
     r.onerror = r.onblocked = () => ok(null);
@@ -1031,26 +1031,9 @@ async function mock(req, p) {
     return o instanceof Response ? o : json(o);
   };
   const by = (l, id) => l.find((x2) => x2.id === id);
-  const has = (r) => D.users.some((u) => u.role === r);
-  if (p === "/api/demo/status") return json({ admin: has("admin"), store: has("store") });
-  if (p === "/api/demo/setup" && m === "POST") {
-    const b = await body(), role = b.role === "admin" ? "admin" : "store";
-    if (has(role)) return err("이미 설정됨", 409);
-    if (!/^[\w.-]{2,32}$/.test(b.id || "") || by(D.users, b.id)) return err("아이디는 영문·숫자 2자 이상(두 계정은 서로 다르게)");
-    if ((b.password || "").length < 6) return err("비밀번호는 6자 이상");
-    D.users.push(await mkUser(b.id, b.password, role, role === "store" ? "aaaaaaaa" : void 0, "", false));
-    return save({ ok: true });
-  }
-  if (p === "/api/demo/enter") {
-    const role = (await body()).role === "admin" ? "admin" : "store";
-    let u = D.users.find((v) => v.role === role && !v.mustChange) || D.users.find((v) => v.role === role);
-    if (!u) {
-      u = await mkUser(role === "admin" ? "admin" : "vendor", newId() + newId(), role, role === "store" ? "aaaaaaaa" : void 0, "", false);
-      D.users.push(u);
-    }
-    delete u.mustChange;
-    D.session = u.id;
-    return save(pub(u));
+  if (!D.users.length) {
+    D.users = [await mkUser("admin", "automo1234", "admin", void 0, "", false), await mkUser("gangnam", "store1234", "store", "aaaaaaaa", "강남점", false)];
+    await put("db", D);
   }
   if (p === "/api/demo/playlist") {
     const ids = [...new Set(D.stores.flatMap((s) => s.ads))], list = ids.map((id) => by(D.ads, id)).filter((a) => a && a.status === "ready");
@@ -1398,25 +1381,25 @@ $("#hero").onclick = async () => {
   v.hidden = false;
   rotate(v, l);
 };
-showLogin = () => showPick();
-const enter = async (role) => {
-  want = role;
-  await api("POST", "/api/demo/enter", { role });
-  tab = "";
-  await start();
-  $("#pick").hidden = true;
+showLogin = () => {
+  if (!want) return showPick();
   heroStop();
+  $("#app").hidden = true;
+  $("#pick").hidden = true;
+  $("#login").hidden = false;
+  $("#lrole").textContent = ROLE[want] + " 로그인";
 };
 document.querySelectorAll(".rolebtn").forEach((b) => b.onclick = () => {
-  b.style.opacity = 0.5;
-  enter(b.dataset.role).catch((x) => {
-    window.onerror(x.message || String(x));
-  }).then(() => {
-    b.style.opacity = "";
-  });
+  want = b.dataset.role;
+  $("#lid").value = "";
+  $("#lpw").value = "";
+  $("#lerr").textContent = "";
+  $("#lfirst").textContent = want === "admin" ? "시험용 초기 계정: admin / automo1234" : "시험용 초기 계정: gangnam / store1234 (추가한 계정도 사용)";
+  $("#lfirst").hidden = false;
+  showLogin();
 });
-$("#pwbtn").hidden = true;
-$("#out").textContent = "처음 화면";
+$("#back").onclick = showPick;
+$("#out").textContent = "로그아웃";
 $("#out").onclick = async () => {
   await api("POST", "/api/logout").catch(() => {
   });
@@ -1424,6 +1407,74 @@ $("#out").onclick = async () => {
   tab = "";
   $("#modal").innerHTML = "";
   showPick();
+};
+$("#lf").onsubmit = async (e) => {
+  e.preventDefault();
+  $("#lerr").textContent = "";
+  try {
+    const u = await api("POST", "/api/login", { id: $("#lid").value.trim(), password: $("#lpw").value });
+    $("#lpw").value = "";
+    if (u.role !== want) {
+      await api("POST", "/api/logout");
+      $("#lerr").textContent = ROLE[want] + " 계정이 아닙니다";
+      return;
+    }
+    tab = "";
+    await start();
+    $("#pick").hidden = true;
+    $("#login").hidden = true;
+  } catch (x) {
+    $("#lerr").textContent = x.message;
+  }
+};
+newUser = (role, storeId) => {
+  const st = role === "store";
+  const f = (l, id, type, ph) => `<div class="field"><label>${l}</label><input class="inp" id="${id}" type="${type}" placeholder="${ph}" autocapitalize="none" autocomplete="off" style="width:100%"></div>`;
+  $("#modal").innerHTML = `<div class="modal"><form class="sheet" id="nf" style="width:min(420px,100%)"><div class="sheet-h"><h3>${st ? "가게 관리자 추가" : "전체 관리자 추가"}</h3><button type="button" class="btn" id="nx">닫기</button></div><div class="panel-b">
+    ${st ? `<div class="field"><label>가게</label><select class="inp" id="ns0" style="width:100%">${S.stores.filter((s) => s.id !== "default").map((s) => `<option value="${s.id}" ${s.id === storeId ? "selected" : ""}>${esc(s.name)}</option>`).join("")}<option value="">+ 새 가게</option></select></div><div id="nsw">${f("새 가게 이름", "nsn", "text", "예: 홍대점")}</div>` : ""}
+    ${f("아이디", "ni", "text", "영문·숫자")}${f("담당자 이름", "nn", "text", "선택")}${f("초기 비밀번호", "np", "text", "6자 이상")}
+    <div class="loginerr" id="nerr"></div><button class="btn solid" style="width:100%;height:42px">추가</button></div></form></div>`;
+  const sw = () => {
+    if (st) $("#nsw").hidden = !!$("#ns0").value;
+  };
+  sw();
+  if (st) $("#ns0").onchange = sw;
+  $("#nx").onclick = () => {
+    $("#modal").innerHTML = "";
+  };
+  $("#nf").onsubmit = async (e) => {
+    e.preventDefault();
+    const fail = (m) => {
+      $("#nerr").textContent = m;
+    };
+    const id = $("#ni").value.trim(), pw = $("#np").value;
+    if (!/^[\w.-]{2,32}$/.test(id)) return fail("아이디는 영문·숫자 2~32자");
+    if (pw.length < 6) return fail("비밀번호는 6자 이상");
+    if (S.users.some((u) => u.id === id)) return fail("이미 있는 아이디입니다");
+    try {
+      let sid = st ? $("#ns0").value : void 0;
+      if (st && !sid) {
+        const n = $("#nsn").value.trim();
+        if (!n) return fail("새 가게 이름을 넣어 주세요");
+        sid = (await api("POST", "/api/stores", { name: n })).id;
+      }
+      await api("POST", "/api/users", { id, name: $("#nn").value, password: pw, role, storeId: sid });
+      $("#modal").innerHTML = "";
+      await load();
+      draw();
+    } catch (x) {
+      fail(x.message);
+    }
+  };
+};
+const users0 = users;
+users = () => {
+  users0();
+  $("#nu2").textContent = "+ 가게 관리자 추가";
+  $("#nu2").className = "btn solid";
+  $("#nu1").className = "btn outline";
+  $("#nu2").onclick = () => newUser("store");
+  $("#view").querySelectorAll(".badge.gray").forEach((b) => b.textContent = "가게 관리자");
 };
 async function demoBoot() {
   showPick();
