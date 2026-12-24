@@ -2,7 +2,7 @@
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>라면조리기 광고 관리</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" media="print" onload="this.media=`all`">
 <style>
 /* AUTOMO ERP 디자인 규격(src/styles.css :root)을 그대로 따르고, 회사색(--accent)만 주황으로 바꿨습니다. */
 :root{
@@ -177,167 +177,324 @@ img.thumb[data-v]{cursor:pointer}
 <div id="modal"></div>
 
 <script>
-const $=s=>document.querySelector(s);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const mb=n=>n==null?'-':(n/1048576).toFixed(n<1048576*10?1:0)+' MB';
-const gb=n=>(n/1024**3).toFixed(1)+' GB';
-const when=s=>s?new Date(s).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'-';
-const sec=n=>{n=+n||0;const m=Math.floor(n/60),s=(n-m*60).toFixed(1);return m?`${m}:${s.padStart(4,'0')}`:`${s}초`};
-let S=null,tab='',uploads=[],picked=new Set(),bootPick='';
-const isAdmin=()=>S&&S.me.role==='admin';
-const TABS_ADMIN=[['ads','광고 영상'],['approvals','승인 대기'],['remote','원격 실행'],['stores','매장'],['devices','장비'],['releases','시스템 업그레이드'],['users','계정'],['reports','장비 로그']];
-const TABS_STORE=[['mine','매장 광고 편성'],['ads','광고 다운로드'],['releases','시스템 업그레이드']];
-
-async function api(method,url,body){
-  const r=await fetch(url,{method,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
-  const j=await r.json().catch(()=>({}));
-  if(r.status===401&&url!=='/api/login'){showLogin();throw new Error('login')}
-  if(!r.ok)throw new Error(j.error||r.status);
+var __defProp = Object.defineProperty;
+var __defProps = Object.defineProperties;
+var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
+var __getOwnPropSymbols = Object.getOwnPropertySymbols;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __propIsEnum = Object.prototype.propertyIsEnumerable;
+var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __spreadValues = (a, b) => {
+  for (var prop in b || (b = {}))
+    if (__hasOwnProp.call(b, prop))
+      __defNormalProp(a, prop, b[prop]);
+  if (__getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(b)) {
+      if (__propIsEnum.call(b, prop))
+        __defNormalProp(a, prop, b[prop]);
+    }
+  return a;
+};
+var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+var __objRest = (source, exclude) => {
+  var target = {};
+  for (var prop in source)
+    if (__hasOwnProp.call(source, prop) && exclude.indexOf(prop) < 0)
+      target[prop] = source[prop];
+  if (source != null && __getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(source)) {
+      if (exclude.indexOf(prop) < 0 && __propIsEnum.call(source, prop))
+        target[prop] = source[prop];
+    }
+  return target;
+};
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const mb = (n) => n == null ? "-" : (n / 1048576).toFixed(n < 1048576 * 10 ? 1 : 0) + " MB";
+const gb = (n) => (n / 1024 ** 3).toFixed(1) + " GB";
+const when = (s) => s ? new Date(s).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "-";
+const sec = (n) => {
+  n = +n || 0;
+  const m = Math.floor(n / 60), s = (n - m * 60).toFixed(1);
+  return m ? `${m}:${s.padStart(4, "0")}` : `${s}초`;
+};
+let S = null, tab = "", uploads = [], picked = /* @__PURE__ */ new Set(), bootPick = "";
+const isAdmin = () => S && S.me.role === "admin";
+const TABS_ADMIN = [["ads", "광고 영상"], ["approvals", "승인 대기"], ["remote", "원격 실행"], ["stores", "매장"], ["devices", "장비"], ["releases", "시스템 업그레이드"], ["users", "계정"], ["reports", "장비 로그"]];
+const TABS_STORE = [["mine", "매장 광고 편성"], ["ads", "광고 다운로드"], ["releases", "시스템 업그레이드"]];
+async function api(method, url, body) {
+  const r = await fetch(url, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : void 0 });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && url !== "/api/login") {
+    showLogin();
+    throw new Error("login");
+  }
+  if (!r.ok) throw new Error(j.error || r.status);
   return j;
 }
-function showLogin(){$('#app').hidden=true;$('#login').hidden=false;$('#lid').focus()}
-$('#lf').onsubmit=async e=>{e.preventDefault();$('#lerr').textContent='';
-  try{await api('POST','/api/login',{id:$('#lid').value.trim(),password:$('#lpw').value});$('#lpw').value='';tab='';start()}catch(x){$('#lerr').textContent=x.message}};
-$('#out').onclick=async()=>{await api('POST','/api/logout').catch(()=>{});S=null;$('#modal').innerHTML='';showLogin()};
-$('#pwbtn').onclick=()=>pwDialog(false);
-// 비밀번호 변경 창 — force 이면 변경 전까지 닫을 수 없다(초기 비밀번호)
-function pwDialog(force){
-  $('#modal').innerHTML=`<div class="modal"><form class="sheet" id="pwf" style="width:min(420px,100%)">
-    <div class="sheet-h"><h3>비밀번호 변경</h3>${force?'':'<button type="button" class="btn" id="pwx">닫기</button>'}</div>
-    <div class="panel-b">${force?'<div class="note cap field">초기 비밀번호 변경 필요</div>':''}
+function showLogin() {
+  $("#app").hidden = true;
+  $("#login").hidden = false;
+  $("#lid").focus();
+}
+$("#lf").onsubmit = async (e) => {
+  e.preventDefault();
+  $("#lerr").textContent = "";
+  try {
+    await api("POST", "/api/login", { id: $("#lid").value.trim(), password: $("#lpw").value });
+    $("#lpw").value = "";
+    tab = "";
+    start();
+  } catch (x) {
+    $("#lerr").textContent = x.message;
+  }
+};
+$("#out").onclick = async () => {
+  await api("POST", "/api/logout").catch(() => {
+  });
+  S = null;
+  $("#modal").innerHTML = "";
+  showLogin();
+};
+$("#pwbtn").onclick = () => pwDialog(false);
+function pwDialog(force) {
+  $("#modal").innerHTML = `<div class="modal"><form class="sheet" id="pwf" style="width:min(420px,100%)">
+    <div class="sheet-h"><h3>비밀번호 변경</h3>${force ? "" : '<button type="button" class="btn" id="pwx">닫기</button>'}</div>
+    <div class="panel-b">${force ? '<div class="note cap field">초기 비밀번호 변경 필요</div>' : ""}
     <div class="field"><label>현재 비밀번호</label><input class="inp" id="p0" type="password" autocomplete="current-password" style="width:100%" required></div>
     <div class="field"><label>새 비밀번호 (6자 이상)</label><input class="inp" id="p1" type="password" autocomplete="new-password" style="width:100%" required minlength="6"></div>
     <div class="field"><label>새 비밀번호 확인</label><input class="inp" id="p2" type="password" autocomplete="new-password" style="width:100%" required></div>
     <div class="loginerr" id="pwerr"></div><button class="btn solid" style="width:100%;height:40px">변경</button></div></form></div>`;
-  if($('#pwx'))$('#pwx').onclick=()=>{$('#modal').innerHTML=''};
-  $('#pwf').onsubmit=async ev=>{ev.preventDefault();
-    if($('#p1').value!==$('#p2').value)return $('#pwerr').textContent='새 비밀번호 확인 불일치';
-    try{await api('PUT','/api/me/password',{old:$('#p0').value,password:$('#p1').value});$('#modal').innerHTML='';await start();if(!force)alert('변경 완료')}
-    catch(x){$('#pwerr').textContent=x.message}};
+  if ($("#pwx")) $("#pwx").onclick = () => {
+    $("#modal").innerHTML = "";
+  };
+  $("#pwf").onsubmit = async (ev) => {
+    ev.preventDefault();
+    if ($("#p1").value !== $("#p2").value) return $("#pwerr").textContent = "새 비밀번호 확인 불일치";
+    try {
+      await api("PUT", "/api/me/password", { old: $("#p0").value, password: $("#p1").value });
+      $("#modal").innerHTML = "";
+      await start();
+      if (!force) alert("변경 완료");
+    } catch (x) {
+      $("#pwerr").textContent = x.message;
+    }
+  };
 }
-
-async function load(){S=await api('GET','/api/state')}
-async function start(){await load();$('#login').hidden=true;$('#app').hidden=false;
-  $('#whoname').textContent=S.me.name||S.me.id;$('#role').textContent=isAdmin()?'전체 관리자':'가게 관리자'+(S.store?' · '+S.store.name:'');
-  if(S.me.mustChange){$('#view').innerHTML='';$('#nav').innerHTML='';return pwDialog(true)}
-  if(!tab)tab=isAdmin()?'ads':'mine';draw()}
-function draw(){
-  const tabs=isAdmin()?TABS_ADMIN:TABS_STORE;
-  $('#nav').innerHTML=tabs.map(([k,n])=>`<button class="navbtn ${k===tab?'on':''}" data-t="${k}">${n}</button>`).join('');
-  $('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;draw()});
-  const n=isAdmin()?pending().length:0, ab=$('#nav').querySelector('[data-t="approvals"]');
-  if(ab&&n)ab.innerHTML+=` <span class="badge wait">${n}</span>`;
-  ({remote,ads,approvals,mine,stores,devices,releases,users,reports})[tab]();
+async function load() {
+  S = await api("GET", "/api/state");
 }
-const pending=()=>S.stores.filter(s=>s.request&&s.request.status==='pending');
-const ad=id=>S.ads.find(a=>a.id===id);
-const act=async f=>{try{await f();await load();draw()}catch(e){if(e.message!=='login')alert(e.message)}};
-const on=(sel,ev,f)=>$('#view').querySelectorAll(sel).forEach(el=>el[ev]=()=>f(el));
-
-// 파일 업로드 — 8MB 조각으로 나눠 올리고, 끊기면 3초 뒤 받은 곳부터 이어서 올린다.
-// 창을 닫아도 서버에 받은 만큼 남아 있어, 같은 파일(이름·크기·수정 시각)을 다시 고르면 이어서 올린다.
-const CHUNK=8*1048576, sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const paintUp=()=>{const el=document.getElementById('up');if(el)el.innerHTML=upHtml()};
-function putChunk(id,at,blob,onp){
-  return new Promise((ok,bad)=>{const x=new XMLHttpRequest();x.open('PUT',`/api/uploads/${id}?offset=${at}`);x.timeout=180000;
-    x.upload.onprogress=e=>onp(e.loaded);
-    x.onload=()=>{let j={};try{j=JSON.parse(x.responseText||'{}')}catch{}
-      x.status===200?ok(j):bad(Object.assign(new Error(j.error||('HTTP '+x.status)),j,{status:x.status}))};
-    x.onerror=x.ontimeout=()=>bad(Object.assign(new Error('연결 끊김'),{status:0}));
-    x.send(blob)});
+async function start() {
+  await load();
+  $("#login").hidden = true;
+  $("#app").hidden = false;
+  $("#whoname").textContent = S.me.name || S.me.id;
+  $("#role").textContent = isAdmin() ? "전체 관리자" : "가게 관리자" + (S.store ? " · " + S.store.name : "");
+  if (S.me.mustChange) {
+    $("#view").innerHTML = "";
+    $("#nav").innerHTML = "";
+    return pwDialog(true);
+  }
+  if (!tab) tab = isAdmin() ? "ads" : "mine";
+  draw();
 }
-async function upload(kind,meta,file){
-  const u={label:file.name,pct:0,err:'',note:''};uploads.push(u);draw();
-  try{
-    const s=await api('POST','/api/uploads',{kind,key:[kind,file.name,file.size,file.lastModified].join('|'),size:file.size,...meta});
-    let at=s.received;if(at)u.note='이어서 업로드';
-    for(;;){
-      u.pct=Math.floor(at/file.size*100);paintUp();
-      try{
-        const r=await putChunk(s.id,at,file.slice(at,Math.min(file.size,at+CHUNK)),n=>{u.pct=Math.floor((at+n)/file.size*100);paintUp()});
-        at=r.received;u.note='';if(r.done)break;
-      }catch(e){
-        if(e.status===401){showLogin();return}
-        if(e.status===409&&e.received!=null&&!e.busy){at=e.received;continue}
-        if(e.status>=400&&e.status<500&&e.status!==409)throw e; // 형식·권한·용량 오류는 중단
-        u.note='연결 끊김 · 재시도 중';paintUp();await sleep(3000);
-        try{const g=await api('GET','/api/uploads/'+s.id);at=g.received;if(g.done)break}catch(x){if(x.message==='login')return}
+function draw() {
+  const tabs = isAdmin() ? TABS_ADMIN : TABS_STORE;
+  $("#nav").innerHTML = tabs.map(([k, n2]) => `<button class="navbtn ${k === tab ? "on" : ""}" data-t="${k}">${n2}</button>`).join("");
+  $("#nav").querySelectorAll("button").forEach((b) => b.onclick = () => {
+    tab = b.dataset.t;
+    draw();
+  });
+  const n = isAdmin() ? pending().length : 0, ab = $("#nav").querySelector('[data-t="approvals"]');
+  if (ab && n) ab.innerHTML += ` <span class="badge wait">${n}</span>`;
+  ({ remote, ads, approvals, mine, stores, devices, releases, users, reports })[tab]();
+}
+const pending = () => S.stores.filter((s) => s.request && s.request.status === "pending");
+const ad = (id) => S.ads.find((a) => a.id === id);
+const act = async (f) => {
+  try {
+    await f();
+    await load();
+    draw();
+  } catch (e) {
+    if (e.message !== "login") alert(e.message);
+  }
+};
+const on = (sel, ev, f) => $("#view").querySelectorAll(sel).forEach((el) => el[ev] = () => f(el));
+const CHUNK = 8 * 1048576, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const paintUp = () => {
+  const el = document.getElementById("up");
+  if (el) el.innerHTML = upHtml();
+};
+function putChunk(id, at, blob, onp) {
+  return new Promise((ok, bad) => {
+    const x = new XMLHttpRequest();
+    x.open("PUT", `/api/uploads/${id}?offset=${at}`);
+    x.timeout = 18e4;
+    x.upload.onprogress = (e) => onp(e.loaded);
+    x.onload = () => {
+      let j = {};
+      try {
+        j = JSON.parse(x.responseText || "{}");
+      } catch (e) {
+      }
+      x.status === 200 ? ok(j) : bad(Object.assign(new Error(j.error || "HTTP " + x.status), j, { status: x.status }));
+    };
+    x.onerror = x.ontimeout = () => bad(Object.assign(new Error("연결 끊김"), { status: 0 }));
+    x.send(blob);
+  });
+}
+async function upload(kind, meta, file) {
+  const u = { label: file.name, pct: 0, err: "", note: "" };
+  uploads.push(u);
+  draw();
+  try {
+    const s = await api("POST", "/api/uploads", __spreadValues({ kind, key: [kind, file.name, file.size, file.lastModified].join("|"), size: file.size }, meta));
+    let at = s.received;
+    if (at) u.note = "이어서 업로드";
+    for (; ; ) {
+      u.pct = Math.floor(at / file.size * 100);
+      paintUp();
+      try {
+        const r = await putChunk(s.id, at, file.slice(at, Math.min(file.size, at + CHUNK)), (n) => {
+          u.pct = Math.floor((at + n) / file.size * 100);
+          paintUp();
+        });
+        at = r.received;
+        u.note = "";
+        if (r.done) break;
+      } catch (e) {
+        if (e.status === 401) {
+          showLogin();
+          return;
+        }
+        if (e.status === 409 && e.received != null && !e.busy) {
+          at = e.received;
+          continue;
+        }
+        if (e.status >= 400 && e.status < 500 && e.status !== 409) throw e;
+        u.note = "연결 끊김 · 재시도 중";
+        paintUp();
+        await sleep(3e3);
+        try {
+          const g = await api("GET", "/api/uploads/" + s.id);
+          at = g.received;
+          if (g.done) break;
+        } catch (x) {
+          if (x.message === "login") return;
+        }
       }
     }
-    uploads=uploads.filter(v=>v!==u);
-  }catch(e){if(e.message==='login')return;u.err=e.message}
-  await load();draw();
+    uploads = uploads.filter((v) => v !== u);
+  } catch (e) {
+    if (e.message === "login") return;
+    u.err = e.message;
+  }
+  await load();
+  draw();
 }
-window.onbeforeunload=()=>uploads.some(u=>!u.err)?true:undefined; // 업로드 중 창 닫기 확인
-const upHtml=()=>uploads.map(u=>`<div>${esc(u.label)} · ${u.err?`<span style="color:var(--danger)">${esc(u.err)}</span>`:u.pct+'%'}${u.note&&!u.err?` <span class="muted">· ${esc(u.note)}</span>`:''}<div class="prog"><i style="width:${u.pct}%"></i></div></div>`).join('');
-function dropZone(el,onFiles,multi=true){
-  el.onclick=()=>{const i=document.createElement('input');i.type='file';i.multiple=multi;i.onchange=()=>onFiles([...i.files]);i.click()};
-  el.ondragover=e=>{e.preventDefault();el.classList.add('over')};el.ondragleave=()=>el.classList.remove('over');
-  el.ondrop=e=>{e.preventDefault();el.classList.remove('over');onFiles([...e.dataTransfer.files])};
+window.onbeforeunload = () => uploads.some((u) => !u.err) ? true : void 0;
+const upHtml = () => uploads.map((u) => `<div>${esc(u.label)} · ${u.err ? `<span style="color:var(--danger)">${esc(u.err)}</span>` : u.pct + "%"}${u.note && !u.err ? ` <span class="muted">· ${esc(u.note)}</span>` : ""}<div class="prog"><i style="width:${u.pct}%"></i></div></div>`).join("");
+function dropZone(el, onFiles, multi = true) {
+  el.onclick = () => {
+    const i = document.createElement("input");
+    i.type = "file";
+    i.multiple = multi;
+    i.onchange = () => onFiles([...i.files]);
+    i.click();
+  };
+  el.ondragover = (e) => {
+    e.preventDefault();
+    el.classList.add("over");
+  };
+  el.ondragleave = () => el.classList.remove("over");
+  el.ondrop = (e) => {
+    e.preventDefault();
+    el.classList.remove("over");
+    onFiles([...e.dataTransfer.files]);
+  };
 }
-function status(a){
-  if(a.status==='converting')return '<span class="badge wait">변환 중…</span>';
-  if(a.busy)return '<span class="badge wait">편집 변환 중…</span>';
-  if(a.status==='failed')return `<span class="badge bad">변환 실패</span> <span class="cap muted">${esc(a.error)}</span>`;
-  return '<span class="badge done">변환 완료</span>'+(a.error?` <span class="cap" style="color:var(--danger)">${esc(a.error)}</span>`:'');
+function status(a) {
+  if (a.status === "converting") return '<span class="badge wait">변환 중…</span>';
+  if (a.busy) return '<span class="badge wait">편집 변환 중…</span>';
+  if (a.status === "failed") return `<span class="badge bad">변환 실패</span> <span class="cap muted">${esc(a.error)}</span>`;
+  return '<span class="badge done">변환 완료</span>' + (a.error ? ` <span class="cap" style="color:var(--danger)">${esc(a.error)}</span>` : "");
 }
-const fitName=a=>a.fit==='fill'?'채우기':a.fit==='fit'?'맞춤':'';
-// 썸네일: 장비 화면 모양 그대로, 클릭 시 미리보기
-const thumb=a=>a&&a.thumb?`<img class="thumb" src="${thumbSrc(a)}" alt="" loading="lazy"${a.proxy?` data-v="${a.id}" title="미리보기"`:''}>`:'<span class="thumb"></span>';
-
-// ---------- 광고 (관리자: 업로드·편집·삭제 / 매장: 선택 다운로드) ----------
-function ads(){
-  const admin=isAdmin();
-  const list=admin?S.ads.slice().reverse():S.ads;
-  const ready=S.ads.filter(a=>a.status==='ready');
-  for(const id of [...picked])if(!ready.some(a=>a.id===id))picked.delete(id);
-  const busy=S.ads.some(a=>a.status==='converting'||a.busy);
-  const sum=[...picked].reduce((n,id)=>n+(ad(id)?.size||0),0)+(bootPick&&ad(bootPick)?ad(bootPick).size:0);
-  $('#view').innerHTML=`
-  <div class="qhead"><h2 class="formtitle">${admin?'광고 영상':'광고 다운로드'}</h2></div>
-  <p class="sub">${admin?'업로드 시 라면조리기 규격(800×1280·MJPEG·MP3·24fps)으로 자동 변환. 기본 화면 맞춤: 가로 영상 「맞춤」, 세로 영상 「채우기」':`${esc(S.store?S.store.name:'')} 매장 배정 광고 · 선택 후 SD 카드용 다운로드`}</p>
-  ${admin?`<div class="panel"><div class="panel-b"><div class="drop" id="dz"><b>파일을 끌어 놓거나 클릭하여 선택</b>mp4 · mov · avi 등 · 여러 파일 동시 업로드 · 업로드 후 「편집」에서 구간·음량·화면 맞춤·회전 변경 · 중단된 업로드는 같은 파일 선택 시 이어서 진행</div><div class="up" id="up">${upHtml()}</div></div></div>`:''}
-  <div class="panel"><div class="panel-h"><h3>${admin?'등록 광고':'광고 목록'} <span class="muted cap">${list.length}개</span></h3>
-    <button class="btn sm" id="all">${picked.size&&picked.size===ready.length?'전체 해제':'전체 선택'}</button></div>
-  <div class="tblwrap"><table class="ltable"><thead><tr><th class="c" style="width:44px"></th><th style="width:96px">썸네일</th><th>광고명</th><th class="num">길이</th><th class="num">크기</th><th>화면 맞춤</th><th>상태</th>${admin?'<th>등록일</th>':''}<th></th></tr></thead><tbody>
-  ${list.map(a=>{const ok=a.status==='ready';return `<tr class="${picked.has(a.id)?'sel':''}">
-    <td class="c">${ok?`<input type="checkbox" data-p="${a.id}" ${picked.has(a.id)?'checked':''}>`:''}</td><td>${thumb(a)}</td>
-    <td>${admin?`<input class="inp" value="${esc(a.name)}" data-n="${a.id}">${a.ownerStoreId?`<span class="badge gray">${esc((S.stores.find(x=>x.id===a.ownerStoreId)||{}).name||'매장')} 업로드</span>`:''}`:esc(a.name)}</td>
-    <td class="num">${a.duration?sec(a.duration):'-'}</td><td class="num">${mb(a.size)}</td>
-    <td class="cap muted">${fitName(a)}${a.srcW?` · 원본 ${a.srcW}×${a.srcH}`:''}</td><td>${status(a)}</td>
-    ${admin?`<td class="cap muted">${when(a.created)}</td>`:''}
+const fitName = (a) => a.fit === "fill" ? "채우기" : a.fit === "fit" ? "맞춤" : "";
+const thumb = (a) => a && a.thumb ? `<img class="thumb" src="${thumbSrc(a)}" alt="" loading="lazy"${a.proxy ? ` data-v="${a.id}" title="미리보기"` : ""}>` : '<span class="thumb"></span>';
+function ads() {
+  const admin = isAdmin();
+  const list = admin ? S.ads.slice().reverse() : S.ads;
+  const ready = S.ads.filter((a) => a.status === "ready");
+  for (const id of [...picked]) if (!ready.some((a) => a.id === id)) picked.delete(id);
+  const busy = S.ads.some((a) => a.status === "converting" || a.busy);
+  const sum = [...picked].reduce((n, id) => {
+    var _a;
+    return n + (((_a = ad(id)) == null ? void 0 : _a.size) || 0);
+  }, 0) + (bootPick && ad(bootPick) ? ad(bootPick).size : 0);
+  $("#view").innerHTML = `
+  <div class="qhead"><h2 class="formtitle">${admin ? "광고 영상" : "광고 다운로드"}</h2></div>
+  <p class="sub">${admin ? "업로드 시 라면조리기 규격(800×1280·MJPEG·MP3·24fps)으로 자동 변환. 기본 화면 맞춤: 가로 영상 「맞춤」, 세로 영상 「채우기」" : `${esc(S.store ? S.store.name : "")} 매장 배정 광고 · 선택 후 SD 카드용 다운로드`}</p>
+  ${admin ? `<div class="panel"><div class="panel-b"><div class="drop" id="dz"><b>파일을 끌어 놓거나 클릭하여 선택</b>mp4 · mov · avi 등 · 여러 파일 동시 업로드 · 업로드 후 「편집」에서 구간·음량·화면 맞춤·회전 변경 · 중단된 업로드는 같은 파일 선택 시 이어서 진행</div><div class="up" id="up">${upHtml()}</div></div></div>` : ""}
+  <div class="panel"><div class="panel-h"><h3>${admin ? "등록 광고" : "광고 목록"} <span class="muted cap">${list.length}개</span></h3>
+    <button class="btn sm" id="all">${picked.size && picked.size === ready.length ? "전체 해제" : "전체 선택"}</button></div>
+  <div class="tblwrap"><table class="ltable"><thead><tr><th class="c" style="width:44px"></th><th style="width:96px">썸네일</th><th>광고명</th><th class="num">길이</th><th class="num">크기</th><th>화면 맞춤</th><th>상태</th>${admin ? "<th>등록일</th>" : ""}<th></th></tr></thead><tbody>
+  ${list.map((a) => {
+    const ok = a.status === "ready";
+    return `<tr class="${picked.has(a.id) ? "sel" : ""}">
+    <td class="c">${ok ? `<input type="checkbox" data-p="${a.id}" ${picked.has(a.id) ? "checked" : ""}>` : ""}</td><td>${thumb(a)}</td>
+    <td>${admin ? `<input class="inp" value="${esc(a.name)}" data-n="${a.id}">${a.ownerStoreId ? `<span class="badge gray">${esc((S.stores.find((x) => x.id === a.ownerStoreId) || {}).name || "매장")} 업로드</span>` : ""}` : esc(a.name)}</td>
+    <td class="num">${a.duration ? sec(a.duration) : "-"}</td><td class="num">${mb(a.size)}</td>
+    <td class="cap muted">${fitName(a)}${a.srcW ? ` · 원본 ${a.srcW}×${a.srcH}` : ""}</td><td>${status(a)}</td>
+    ${admin ? `<td class="cap muted">${when(a.created)}</td>` : ""}
     <td class="num"><div class="row" style="justify-content:flex-end">
-      ${admin&&a.proxy?`<button class="btn sm outline" data-e="${a.id}" ${a.busy||a.status==='converting'?'disabled':''}>편집</button>`:''}
-      ${ok?`<a class="btn sm" href="/api/ads/${a.id}/file" download>다운로드</a>`:''}
-      ${admin?`<button class="btn sm danger" data-x="${a.id}">삭제</button>`:''}</div></td></tr>`}).join('')||`<tr><td colspan="9" class="empty">${admin?'등록된 광고 없음':'배정된 광고 없음 · 관리자 문의'}</td></tr>`}
+      ${admin && a.proxy ? `<button class="btn sm outline" data-e="${a.id}" ${a.busy || a.status === "converting" ? "disabled" : ""}>편집</button>` : ""}
+      ${ok ? `<a class="btn sm" href="/api/ads/${a.id}/file" download>다운로드</a>` : ""}
+      ${admin ? `<button class="btn sm danger" data-x="${a.id}">삭제</button>` : ""}</div></td></tr>`;
+  }).join("") || `<tr><td colspan="9" class="empty">${admin ? "등록된 광고 없음" : "배정된 광고 없음 · 관리자 문의"}</td></tr>`}
   </tbody></table></div></div>
-  <div class="dlbar" ${picked.size||bootPick?'':'hidden'}>
+  <div class="dlbar" ${picked.size || bootPick ? "" : "hidden"}>
     <b>${picked.size}개 선택</b><span style="opacity:.75">${mb(sum)}</span><span class="grow"></span>
-    <span style="opacity:.75">부팅 영상</span><select class="inp" id="boot"><option value="">없음</option>${ready.map(a=>`<option value="${a.id}" ${a.id===bootPick?'selected':''}>${esc(a.name)}</option>`).join('')}</select>
+    <span style="opacity:.75">부팅 영상</span><select class="inp" id="boot"><option value="">없음</option>${ready.map((a) => `<option value="${a.id}" ${a.id === bootPick ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select>
     <a class="btn solid" id="dl" href="${zipUrl()}">SD 카드용 다운로드</a>
   </div>
   <p class="cap muted" style="margin-top:10px">zip 압축 해제 후 SD 카드 최상위에 복사 · 선택 순서대로 <code>video/ad01${S.adExt}</code>, <code>ad02${S.adExt}</code> … 파일명 지정 · 부팅 영상은 <code>boot${S.adExt}</code></p>`;
-  if(admin)dropZone($('#dz'),fs=>fs.forEach(f=>upload('ad',{name:f.name.replace(/\.[^.]+$/,'')},f)));
-  on('[data-p]','onchange',el=>{el.checked?picked.add(el.dataset.p):picked.delete(el.dataset.p);draw()});
-  $('#all').onclick=()=>{if(picked.size===ready.length)picked.clear();else ready.forEach(a=>picked.add(a.id));draw()};
-  if($('#boot'))$('#boot').onchange=e=>{bootPick=e.target.value;draw()};
-  on('[data-n]','onchange',el=>act(()=>api('PATCH','/api/ads/'+el.dataset.n,{name:el.value})));
-  on('[data-x]','onclick',el=>confirm('이 광고를 삭제하시겠습니까? 원본 파일과 매장 편성에서도 삭제됩니다.')&&act(()=>api('DELETE','/api/ads/'+el.dataset.x)));
-  on('[data-e]','onclick',el=>editor(ad(el.dataset.e)));
-  on('[data-v]','onclick',el=>preview(ad(el.dataset.v)));
-  if(busy)setTimeout(()=>{if(tab==='ads'&&!$('#modal').innerHTML)load().then(draw)},4000);
+  if (admin) dropZone($("#dz"), (fs) => fs.forEach((f) => upload("ad", { name: f.name.replace(/\.[^.]+$/, "") }, f)));
+  on("[data-p]", "onchange", (el) => {
+    el.checked ? picked.add(el.dataset.p) : picked.delete(el.dataset.p);
+    draw();
+  });
+  $("#all").onclick = () => {
+    if (picked.size === ready.length) picked.clear();
+    else ready.forEach((a) => picked.add(a.id));
+    draw();
+  };
+  if ($("#boot")) $("#boot").onchange = (e) => {
+    bootPick = e.target.value;
+    draw();
+  };
+  on("[data-n]", "onchange", (el) => act(() => api("PATCH", "/api/ads/" + el.dataset.n, { name: el.value })));
+  on("[data-x]", "onclick", (el) => confirm("이 광고를 삭제하시겠습니까? 원본 파일과 매장 편성에서도 삭제됩니다.") && act(() => api("DELETE", "/api/ads/" + el.dataset.x)));
+  on("[data-e]", "onclick", (el) => editor(ad(el.dataset.e)));
+  on("[data-v]", "onclick", (el) => preview(ad(el.dataset.v)));
+  if (busy) setTimeout(() => {
+    if (tab === "ads" && !$("#modal").innerHTML) load().then(draw);
+  }, 4e3);
 }
-function zipUrl(){ // 화면 표시 순서(최신순)가 아닌 선택 순서
-  return `/api/zip?ids=${[...picked].join(',')}${bootPick?'&boot='+bootPick:''}`;
+function zipUrl() {
+  return `/api/zip?ids=${[...picked].join(",")}${bootPick ? "&boot=" + bootPick : ""}`;
 }
-
-// ---------- 편집기: 구간 · 음량 · 화면 맞춤 · 회전 ----------
-let actx=null;
-function editor(a){
-  const e={start:0,end:0,volume:1,fit:'auto',rotate:0,...a.edit};
-  const D=a.srcDur||0; if(!e.end)e.end=D;
-  const autoFit=()=>{const t=e.rotate===90||e.rotate===270;const [w,h]=t?[a.srcH,a.srcW]:[a.srcW,a.srcH];return h>w?'fill':'fit'};
-  $('#modal').innerHTML=`<div class="modal"><div class="sheet">
+let actx = null;
+function editor(a) {
+  const e = __spreadValues({ start: 0, end: 0, volume: 1, fit: "auto", rotate: 0 }, a.edit);
+  const D = a.srcDur || 0;
+  if (!e.end) e.end = D;
+  const autoFit = () => {
+    const t = e.rotate === 90 || e.rotate === 270;
+    const [w, h] = t ? [a.srcH, a.srcW] : [a.srcW, a.srcH];
+    return h > w ? "fill" : "fit";
+  };
+  $("#modal").innerHTML = `<div class="modal"><div class="sheet">
    <div class="sheet-h"><h3>편집 · ${esc(a.name)}</h3><span class="cap muted">원본 ${a.srcW}×${a.srcH} · ${sec(D)}</span><button class="btn" id="mx">닫기</button></div>
    <div class="sheet-b"><div>
      <div class="screen" id="scr"><video id="v" src="${videoSrc(a)}" playsinline preload="auto"></video><span class="tag">라면조리기 화면 1280×800 미리보기</span></div>
@@ -358,437 +515,917 @@ function editor(a){
      <div class="note cap">저장 시 원본 파일에서 재변환 · 변환 완료 전까지 장비에는 기존 영상 제공</div>
      <div class="row" style="margin-top:16px;justify-content:flex-end"><button class="btn" id="rs">초기화</button><button class="btn solid" id="sv">저장 및 변환</button></div>
    </div></div></div></div>`;
-  const v=$('#v');let gain=null;
-  const close=()=>{v.pause();$('#modal').innerHTML='';load().then(draw)};
-  $('#mx').onclick=close;$('.modal').onclick=ev=>{if(ev.target.classList.contains('modal'))close()};
-  // 300% 까지 미리 들으려면 WebAudio 로 키운다(영상 볼륨은 100% 가 끝)
-  const ensureGain=()=>{if(gain)return;try{actx=actx||new AudioContext();const src=actx.createMediaElementSource(v);gain=actx.createGain();src.connect(gain).connect(actx.destination)}catch{}};
-  function paint(){
-    $('#st').value=e.start;$('#en').value=e.end;
-    $('#vol').value=Math.round(e.volume*100);$('#vl').textContent=Math.round(e.volume*100)+'%';
-    if(gain)gain.gain.value=e.volume;else v.volume=Math.min(1,e.volume);
-    const f=e.fit==='auto'?autoFit():e.fit;
-    $('#fit').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.f===e.fit));
-    $('#rot').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.r===e.rotate));
-    $('#fitnote').textContent=e.fit==='auto'?`자동 적용: 「${f==='fill'?'채우기':'맞춤'}」 (가로 영상 맞춤, 세로 영상 채우기)`:'';
-    // 미리보기: 돌리면 영상 칸의 가로세로를 바꿔 끼운 뒤 돌린다
-    const t=e.rotate===90||e.rotate===270;
-    v.style.width=t?'62.5%':'100%';v.style.height=t?'160%':'100%';
-    v.style.transform=`translate(-50%,-50%) rotate(${e.rotate}deg)`;v.style.objectFit=f==='fill'?'cover':'contain';
-    $('#tsel').style.left=(D?e.start/D*100:0)+'%';$('#tsel').style.width=(D?(e.end-e.start)/D*100:100)+'%';
-    $('#tlen').textContent=sec(e.end-e.start);
+  const v = $("#v");
+  let gain = null;
+  const close = () => {
+    v.pause();
+    $("#modal").innerHTML = "";
+    load().then(draw);
+  };
+  $("#mx").onclick = close;
+  $(".modal").onclick = (ev) => {
+    if (ev.target.classList.contains("modal")) close();
+  };
+  const ensureGain = () => {
+    if (gain) return;
+    try {
+      actx = actx || new AudioContext();
+      const src = actx.createMediaElementSource(v);
+      gain = actx.createGain();
+      src.connect(gain).connect(actx.destination);
+    } catch (e2) {
+    }
+  };
+  function paint() {
+    $("#st").value = e.start;
+    $("#en").value = e.end;
+    $("#vol").value = Math.round(e.volume * 100);
+    $("#vl").textContent = Math.round(e.volume * 100) + "%";
+    if (gain) gain.gain.value = e.volume;
+    else v.volume = Math.min(1, e.volume);
+    const f = e.fit === "auto" ? autoFit() : e.fit;
+    $("#fit").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.f === e.fit));
+    $("#rot").querySelectorAll("button").forEach((b) => b.classList.toggle("on", +b.dataset.r === e.rotate));
+    $("#fitnote").textContent = e.fit === "auto" ? `자동 적용: 「${f === "fill" ? "채우기" : "맞춤"}」 (가로 영상 맞춤, 세로 영상 채우기)` : "";
+    const t = e.rotate === 90 || e.rotate === 270;
+    v.style.width = t ? "62.5%" : "100%";
+    v.style.height = t ? "160%" : "100%";
+    v.style.transform = `translate(-50%,-50%) rotate(${e.rotate}deg)`;
+    v.style.objectFit = f === "fill" ? "cover" : "contain";
+    $("#tsel").style.left = (D ? e.start / D * 100 : 0) + "%";
+    $("#tsel").style.width = (D ? (e.end - e.start) / D * 100 : 100) + "%";
+    $("#tlen").textContent = sec(e.end - e.start);
   }
-  v.ontimeupdate=()=>{if(v.currentTime>=e.end-0.05||v.currentTime<e.start-0.2){v.currentTime=e.start}
-    $('#thead').style.left=(D?v.currentTime/D*100:0)+'%';$('#tnow').textContent=sec(v.currentTime)};
-  v.onloadedmetadata=()=>{v.currentTime=e.start};
-  v.onplay=()=>{$('#play').textContent='❚❚ 일시 정지'};v.onpause=()=>{$('#play').textContent='▶ 재생'};
-  $('#play').onclick=()=>{ensureGain();if(actx)actx.resume();paint();v.paused?v.play():v.pause()};
-  $('#trim').onclick=ev=>{const r=ev.currentTarget.getBoundingClientRect();v.currentTime=Math.max(0,Math.min(D,(ev.clientX-r.left)/r.width*D))};
-  const clamp=()=>{e.start=Math.max(0,Math.min(+e.start||0,D));e.end=Math.max(0,Math.min(+e.end||D,D));if(e.end<=e.start)e.end=Math.min(D,e.start+1)};
-  $('#s0').onclick=()=>{e.start=Math.round(v.currentTime*10)/10;clamp();paint()};
-  $('#s1').onclick=()=>{e.end=Math.round(v.currentTime*10)/10;clamp();paint()};
-  $('#st').onchange=ev=>{e.start=+ev.target.value;clamp();paint();v.currentTime=e.start};
-  $('#en').onchange=ev=>{e.end=+ev.target.value;clamp();paint()};
-  $('#vol').oninput=ev=>{e.volume=ev.target.value/100;paint()};
-  $('#fit').querySelectorAll('button').forEach(b=>b.onclick=()=>{e.fit=b.dataset.f;paint()});
-  $('#rot').querySelectorAll('button').forEach(b=>b.onclick=()=>{e.rotate=+b.dataset.r;paint()});
-  $('#rs').onclick=()=>{Object.assign(e,{start:0,end:D,volume:1,fit:'auto',rotate:0});paint()};
-  $('#sv').onclick=async()=>{try{await api('POST',`/api/ads/${a.id}/edit`,{...e,end:e.end>=D-0.05?0:e.end});close()}catch(x){alert(x.message)}};
+  v.ontimeupdate = () => {
+    if (v.currentTime >= e.end - 0.05 || v.currentTime < e.start - 0.2) {
+      v.currentTime = e.start;
+    }
+    $("#thead").style.left = (D ? v.currentTime / D * 100 : 0) + "%";
+    $("#tnow").textContent = sec(v.currentTime);
+  };
+  v.onloadedmetadata = () => {
+    v.currentTime = e.start;
+  };
+  v.onplay = () => {
+    $("#play").textContent = "❚❚ 일시 정지";
+  };
+  v.onpause = () => {
+    $("#play").textContent = "▶ 재생";
+  };
+  $("#play").onclick = () => {
+    ensureGain();
+    if (actx) actx.resume();
+    paint();
+    v.paused ? v.play() : v.pause();
+  };
+  $("#trim").onclick = (ev) => {
+    const r = ev.currentTarget.getBoundingClientRect();
+    v.currentTime = Math.max(0, Math.min(D, (ev.clientX - r.left) / r.width * D));
+  };
+  const clamp = () => {
+    e.start = Math.max(0, Math.min(+e.start || 0, D));
+    e.end = Math.max(0, Math.min(+e.end || D, D));
+    if (e.end <= e.start) e.end = Math.min(D, e.start + 1);
+  };
+  $("#s0").onclick = () => {
+    e.start = Math.round(v.currentTime * 10) / 10;
+    clamp();
+    paint();
+  };
+  $("#s1").onclick = () => {
+    e.end = Math.round(v.currentTime * 10) / 10;
+    clamp();
+    paint();
+  };
+  $("#st").onchange = (ev) => {
+    e.start = +ev.target.value;
+    clamp();
+    paint();
+    v.currentTime = e.start;
+  };
+  $("#en").onchange = (ev) => {
+    e.end = +ev.target.value;
+    clamp();
+    paint();
+  };
+  $("#vol").oninput = (ev) => {
+    e.volume = ev.target.value / 100;
+    paint();
+  };
+  $("#fit").querySelectorAll("button").forEach((b) => b.onclick = () => {
+    e.fit = b.dataset.f;
+    paint();
+  });
+  $("#rot").querySelectorAll("button").forEach((b) => b.onclick = () => {
+    e.rotate = +b.dataset.r;
+    paint();
+  });
+  $("#rs").onclick = () => {
+    Object.assign(e, { start: 0, end: D, volume: 1, fit: "auto", rotate: 0 });
+    paint();
+  };
+  $("#sv").onclick = async () => {
+    try {
+      await api("POST", `/api/ads/${a.id}/edit`, __spreadProps(__spreadValues({}, e), { end: e.end >= D - 0.05 ? 0 : e.end }));
+      close();
+    } catch (x) {
+      alert(x.message);
+    }
+  };
   paint();
 }
-
-// ---------- 승인 대기 (관리자) ----------
-function approvals(){
-  const list=pending();
-  const names=ids=>ids.map((id,i)=>{const a=ad(id);return a?`<div><span class="n">${i+1}</span>${thumb(a)}<span class="grow">${esc(a.name)} <span class="cap muted">${a.duration?sec(a.duration):''}${a.ownerStoreId?' · 매장 업로드':''}</span></span>${a.proxy?`<button class="btn sm" data-v="${a.id}">미리보기</button>`:''}</div>`:''}).join('')||'<span class="muted">편성 광고 없음</span>';
-  $('#view').innerHTML=`
+function approvals() {
+  const list = pending();
+  const names = (ids) => ids.map((id, i) => {
+    const a = ad(id);
+    return a ? `<div><span class="n">${i + 1}</span>${thumb(a)}<span class="grow">${esc(a.name)} <span class="cap muted">${a.duration ? sec(a.duration) : ""}${a.ownerStoreId ? " · 매장 업로드" : ""}</span></span>${a.proxy ? `<button class="btn sm" data-v="${a.id}">미리보기</button>` : ""}</div>` : "";
+  }).join("") || '<span class="muted">편성 광고 없음</span>';
+  $("#view").innerHTML = `
   <div class="qhead"><h2 class="formtitle">승인 대기</h2></div>
   <p class="sub">매장 편성 변경 요청 · 승인 시 해당 매장 장비에 적용 · 승인 전에는 현재 편성 유지</p>
-  ${list.map(s=>`<div class="panel"><div class="panel-h"><h3>${esc(s.code)} ${esc(s.name)} <span class="muted cap">${when(s.request.at)} · ${esc(s.request.by)}</span></h3>
+  ${list.map((s) => `<div class="panel"><div class="panel-h"><h3>${esc(s.code)} ${esc(s.name)} <span class="muted cap">${when(s.request.at)} · ${esc(s.request.by)}</span></h3>
      <button class="btn sm solid" data-ok="${s.id}">승인</button><button class="btn sm danger" data-no="${s.id}">반려</button></div>
    <div class="panel-b"><div class="sheet-b" style="padding:0"><div><div class="cap muted">현재 편성</div><div class="order">${names(s.ads)}</div></div>
-     <div><div class="cap muted">요청 편성</div><div class="order">${names(s.request.ads)}</div></div></div></div></div>`).join('')||'<div class="panel"><div class="empty">승인 대기 요청 없음</div></div>'}`;
-  const decide=(id,approve,reason)=>act(()=>api('POST','/api/requests/'+id,{approve,reason,at:S.stores.find(s=>s.id===id).request.at}));
-  on('[data-ok]','onclick',el=>confirm('승인하시겠습니까? 해당 매장 장비에 새 편성이 적용됩니다.')&&decide(el.dataset.ok,true));
-  on('[data-no]','onclick',el=>{const r=prompt('반려 사유 (매장에 표시)');if(r!==null)decide(el.dataset.no,false,r)});
-  on('[data-v]','onclick',el=>preview(ad(el.dataset.v)));
+     <div><div class="cap muted">요청 편성</div><div class="order">${names(s.request.ads)}</div></div></div></div></div>`).join("") || '<div class="panel"><div class="empty">승인 대기 요청 없음</div></div>'}`;
+  const decide = (id, approve, reason) => act(() => api("POST", "/api/requests/" + id, { approve, reason, at: S.stores.find((s) => s.id === id).request.at }));
+  on("[data-ok]", "onclick", (el) => confirm("승인하시겠습니까? 해당 매장 장비에 새 편성이 적용됩니다.") && decide(el.dataset.ok, true));
+  on("[data-no]", "onclick", (el) => {
+    const r = prompt("반려 사유 (매장에 표시)");
+    if (r !== null) decide(el.dataset.no, false, r);
+  });
+  on("[data-v]", "onclick", (el) => preview(ad(el.dataset.v)));
 }
-function preview(a){ // 광고 파일은 90° 회전 저장, 미리보기 영상은 원본 방향
-  $('#modal').innerHTML=`<div class="modal"><div class="sheet" style="width:min(720px,100%)"><div class="sheet-h"><h3>${esc(a.name)}</h3><button class="btn" id="mx">닫기</button></div>
+function preview(a) {
+  $("#modal").innerHTML = `<div class="modal"><div class="sheet" style="width:min(720px,100%)"><div class="sheet-h"><h3>${esc(a.name)}</h3><button class="btn" id="mx">닫기</button></div>
     <div class="panel-b"><video src="${videoSrc(a)}" controls autoplay playsinline style="width:100%;max-height:70vh;background:#000"></video></div></div></div>`;
-  $('#mx').onclick=()=>{$('#modal').innerHTML=''};
+  $("#mx").onclick = () => {
+    $("#modal").innerHTML = "";
+  };
 }
-
-// ---------- 매장 광고 편성 (매장 계정) ----------
-let draft=null; // 승인 요청 전 편성
-function mine(){
-  const st=S.store;
-  if(!st){$('#view').innerHTML='<div class="panel"><div class="empty">연결된 매장 없음 · 관리자 문의</div></div>';return}
-  const req=st.request, get=id=>S.pool.find(a=>a.id===id);
-  const base=req&&req.status!=='approved'?req.ads:st.ads;
-  const cur=(draft||base).filter(get);
-  const rest=S.pool.filter(a=>!cur.includes(a.id));
-  const changed=cur.join()!==base.join();
-  const state=!req?'':req.status==='pending'?'<span class="badge wait">승인 대기</span>':req.status==='approved'?'<span class="badge done">승인됨</span>':`<span class="badge bad">반려</span> <span class="cap">${esc(req.reason)}</span>`;
-  $('#view').innerHTML=`
+let draft = null;
+function mine() {
+  const st = S.store;
+  if (!st) {
+    $("#view").innerHTML = '<div class="panel"><div class="empty">연결된 매장 없음 · 관리자 문의</div></div>';
+    return;
+  }
+  const req = st.request, get2 = (id) => S.pool.find((a) => a.id === id);
+  const base = req && req.status !== "approved" ? req.ads : st.ads;
+  const cur = (draft || base).filter(get2);
+  const rest = S.pool.filter((a) => !cur.includes(a.id));
+  const changed = cur.join() !== base.join();
+  const state = !req ? "" : req.status === "pending" ? '<span class="badge wait">승인 대기</span>' : req.status === "approved" ? '<span class="badge done">승인됨</span>' : `<span class="badge bad">반려</span> <span class="cap">${esc(req.reason)}</span>`;
+  $("#view").innerHTML = `
   <div class="qhead"><h2 class="formtitle">매장 광고 편성 <span class="badge acc">${esc(st.code)}</span></h2></div>
   <p class="sub">영상 업로드·순서 지정 후 「승인 요청」 · 본사 승인 후 장비에 적용 · 파일당 200MB, 합계 1GB</p>
   <div class="panel"><div class="panel-b"><div class="drop" id="dz"><b>파일을 끌어 놓거나 클릭하여 선택</b>mp4 · mov · avi 등 · 중단된 업로드는 같은 파일 선택 시 이어서 진행</div><div class="up" id="up">${upHtml()}</div></div></div>
-  <div class="panel"><div class="panel-h"><h3>편성 ${state}</h3><button class="btn sm solid" id="ask" ${changed||(req&&req.status==='rejected')?'':'disabled'}>승인 요청</button></div>
-    <div class="panel-b"><div class="order">${cur.map((id,i)=>{const a=get(id);return `<div><span class="n">${i+1}</span>${thumb(a)}<span class="grow">${esc(a.name)} <span class="cap muted">${st.ads.includes(id)?'송출 중':'미승인'}</span></span>
-      <button class="btn sm" data-up="${i}" ${i?'':'disabled'}>▲</button><button class="btn sm" data-dn="${i}" ${i<cur.length-1?'':'disabled'}>▼</button><button class="btn sm danger" data-rm="${i}">제외</button></div>`}).join('')||'<span class="muted">편성 광고 없음</span>'}</div></div></div>
-  <div class="panel"><div class="panel-h"><h3>추가 가능 광고</h3></div><div class="panel-b"><div class="order">${rest.map(a=>`<div>${thumb(a)}<span class="grow">${esc(a.name)} <span class="cap muted">${a.ownerStoreId?'매장 업로드':'본사'}</span></span>${status(a)}
-      ${a.proxy?`<button class="btn sm" data-v="${a.id}">미리보기</button>`:''}${a.status==='ready'?`<button class="btn sm outline" data-add="${a.id}">추가</button>`:''}
-      ${a.ownerStoreId&&!st.ads.includes(a.id)&&a.status!=='converting'?`<button class="btn sm danger" data-x="${a.id}">삭제</button>`:''}</div>`).join('')||'<span class="muted">추가 가능 광고 없음</span>'}</div></div></div>`;
-  const set=l=>{draft=l;draw()};
-  dropZone($('#dz'),fs=>fs.forEach(f=>upload('my',{name:f.name.replace(/\.[^.]+$/,'')},f)));
-  const mv=(i,j)=>{const a=cur.slice();[a[i],a[j]]=[a[j],a[i]];set(a)};
-  on('[data-up]','onclick',el=>mv(+el.dataset.up,+el.dataset.up-1));
-  on('[data-dn]','onclick',el=>mv(+el.dataset.dn,+el.dataset.dn+1));
-  on('[data-rm]','onclick',el=>set(cur.filter((_,k)=>k!==+el.dataset.rm)));
-  on('[data-add]','onclick',el=>set([...cur,el.dataset.add]));
-  on('[data-v]','onclick',el=>preview(get(el.dataset.v)));
-  on('[data-x]','onclick',el=>confirm('이 광고를 삭제하시겠습니까?')&&act(()=>api('DELETE','/api/my/ads/'+el.dataset.x)));
-  $('#ask').onclick=()=>act(async()=>{await api('PUT','/api/my/request',{ads:cur});draft=null});
-  if(S.pool.some(a=>a.status==='converting'))setTimeout(()=>{if(tab==='mine'&&!$('#modal').innerHTML)load().then(draw)},4000);
+  <div class="panel"><div class="panel-h"><h3>편성 ${state}</h3><button class="btn sm solid" id="ask" ${changed || req && req.status === "rejected" ? "" : "disabled"}>승인 요청</button></div>
+    <div class="panel-b"><div class="order">${cur.map((id, i) => {
+    const a = get2(id);
+    return `<div><span class="n">${i + 1}</span>${thumb(a)}<span class="grow">${esc(a.name)} <span class="cap muted">${st.ads.includes(id) ? "송출 중" : "미승인"}</span></span>
+      <button class="btn sm" data-up="${i}" ${i ? "" : "disabled"}>▲</button><button class="btn sm" data-dn="${i}" ${i < cur.length - 1 ? "" : "disabled"}>▼</button><button class="btn sm danger" data-rm="${i}">제외</button></div>`;
+  }).join("") || '<span class="muted">편성 광고 없음</span>'}</div></div></div>
+  <div class="panel"><div class="panel-h"><h3>추가 가능 광고</h3></div><div class="panel-b"><div class="order">${rest.map((a) => `<div>${thumb(a)}<span class="grow">${esc(a.name)} <span class="cap muted">${a.ownerStoreId ? "매장 업로드" : "본사"}</span></span>${status(a)}
+      ${a.proxy ? `<button class="btn sm" data-v="${a.id}">미리보기</button>` : ""}${a.status === "ready" ? `<button class="btn sm outline" data-add="${a.id}">추가</button>` : ""}
+      ${a.ownerStoreId && !st.ads.includes(a.id) && a.status !== "converting" ? `<button class="btn sm danger" data-x="${a.id}">삭제</button>` : ""}</div>`).join("") || '<span class="muted">추가 가능 광고 없음</span>'}</div></div></div>`;
+  const set = (l) => {
+    draft = l;
+    draw();
+  };
+  dropZone($("#dz"), (fs) => fs.forEach((f) => upload("my", { name: f.name.replace(/\.[^.]+$/, "") }, f)));
+  const mv = (i, j) => {
+    const a = cur.slice();
+    [a[i], a[j]] = [a[j], a[i]];
+    set(a);
+  };
+  on("[data-up]", "onclick", (el) => mv(+el.dataset.up, +el.dataset.up - 1));
+  on("[data-dn]", "onclick", (el) => mv(+el.dataset.dn, +el.dataset.dn + 1));
+  on("[data-rm]", "onclick", (el) => set(cur.filter((_, k) => k !== +el.dataset.rm)));
+  on("[data-add]", "onclick", (el) => set([...cur, el.dataset.add]));
+  on("[data-v]", "onclick", (el) => preview(get2(el.dataset.v)));
+  on("[data-x]", "onclick", (el) => confirm("이 광고를 삭제하시겠습니까?") && act(() => api("DELETE", "/api/my/ads/" + el.dataset.x)));
+  $("#ask").onclick = () => act(async () => {
+    await api("PUT", "/api/my/request", { ads: cur });
+    draft = null;
+  });
+  if (S.pool.some((a) => a.status === "converting")) setTimeout(() => {
+    if (tab === "mine" && !$("#modal").innerHTML) load().then(draw);
+  }, 4e3);
 }
-
-// ---------- 매장 ----------
-let openStore='default';
-function stores(){
-  const s=S.stores.find(x=>x.id===openStore)||S.stores[0];openStore=s.id;
-  const ready=S.ads.filter(a=>a.status==='ready');
-  const rest=ready.filter(a=>!s.ads.includes(a.id)&&(!a.ownerStoreId||a.ownerStoreId===s.id));
-  const devs=S.devices.filter(d=>d.storeId===s.id);
-  const accts=S.users.filter(u=>u.storeId===s.id);
-  $('#view').innerHTML=`
+let openStore = "default";
+function stores() {
+  const s = S.stores.find((x) => x.id === openStore) || S.stores[0];
+  openStore = s.id;
+  const ready = S.ads.filter((a) => a.status === "ready");
+  const rest = ready.filter((a) => !s.ads.includes(a.id) && (!a.ownerStoreId || a.ownerStoreId === s.id));
+  const devs = S.devices.filter((d) => d.storeId === s.id);
+  const accts = S.users.filter((u) => u.storeId === s.id);
+  $("#view").innerHTML = `
   <div class="qhead"><h2 class="formtitle">매장</h2><button class="btn solid" id="ns">+ 매장 추가</button></div>
   <p class="sub">매장별 송출 광고 지정 · 해당 매장 장비(Wi-Fi) 및 매장 계정(웹 다운로드)에 적용</p>
-  <div class="row" style="margin-bottom:14px"><div class="seg">${S.stores.map(x=>`<button class="btn sm ${x.id===s.id?'on':''}" data-s="${x.id}">${esc(x.code)} ${esc(x.name)}</button>`).join('')}</div></div>
+  <div class="row" style="margin-bottom:14px"><div class="seg">${S.stores.map((x) => `<button class="btn sm ${x.id === s.id ? "on" : ""}" data-s="${x.id}">${esc(x.code)} ${esc(x.name)}</button>`).join("")}</div></div>
   <div class="panel"><div class="panel-h"><input class="inp" id="sn" value="${esc(s.name)}" style="font-weight:600;width:240px">
-    <span class="badge acc">${esc(s.code)}</span><span class="cap muted">장비 ${devs.length}대 · 계정 ${accts.length}개${s.id==='default'?' · 신규 장비 기본 등록 매장':''}</span><span class="grow"></span>
-    ${s.id==='default'?'':'<button class="btn sm danger" id="ds">매장 삭제</button>'}</div>
+    <span class="badge acc">${esc(s.code)}</span><span class="cap muted">장비 ${devs.length}대 · 계정 ${accts.length}개${s.id === "default" ? " · 신규 장비 기본 등록 매장" : ""}</span><span class="grow"></span>
+    ${s.id === "default" ? "" : '<button class="btn sm danger" id="ds">매장 삭제</button>'}</div>
   <div class="panel-b"><div class="field"><label>송출 광고 (순서)</label>
-    <div class="order">${s.ads.map((id,i)=>{const a=ad(id);return a?`<div><span class="n">${i+1}</span>${thumb(a)}<span class="grow">${esc(a.name)} <span class="cap muted">${sec(a.duration)} · ${mb(a.size)}</span></span>
-      <button class="btn sm" data-up="${i}" ${i?'':'disabled'}>▲</button><button class="btn sm" data-dn="${i}" ${i<s.ads.length-1?'':'disabled'}>▼</button><button class="btn sm danger" data-rm="${i}">제외</button></div>`:''}).join('')||'<span class="muted">송출 광고 없음</span>'}</div></div>
-    <div class="row"><select class="inp" id="add"><option value="">+ 광고 추가…</option>${rest.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select>
-    ${rest.length?'<button class="btn sm" id="addall">전체 추가</button>':''}</div></div></div>
+    <div class="order">${s.ads.map((id, i) => {
+    const a = ad(id);
+    return a ? `<div><span class="n">${i + 1}</span>${thumb(a)}<span class="grow">${esc(a.name)} <span class="cap muted">${sec(a.duration)} · ${mb(a.size)}</span></span>
+      <button class="btn sm" data-up="${i}" ${i ? "" : "disabled"}>▲</button><button class="btn sm" data-dn="${i}" ${i < s.ads.length - 1 ? "" : "disabled"}>▼</button><button class="btn sm danger" data-rm="${i}">제외</button></div>` : "";
+  }).join("") || '<span class="muted">송출 광고 없음</span>'}</div></div>
+    <div class="row"><select class="inp" id="add"><option value="">+ 광고 추가…</option>${rest.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join("")}</select>
+    ${rest.length ? '<button class="btn sm" id="addall">전체 추가</button>' : ""}</div></div></div>
   <div class="panel"><div class="panel-h"><h3>장비 등록 인증</h3><button class="btn sm outline" id="code">인증번호 발급</button></div>
   <div class="panel-b"><span class="muted">장비 등록 화면에 매장 번호 <b>${esc(s.code)}</b> 및 인증번호 입력 · 유효 시간 10분, 1회 사용</span> <b id="codeout" style="font-size:var(--fs-display);color:var(--accent);margin-left:10px"></b></div></div>
   <div class="panel"><div class="panel-h"><h3>매장 계정</h3><button class="btn sm outline" id="na">+ 계정 생성</button></div>
   <div class="tblwrap"><table class="ltable"><thead><tr><th>아이디</th><th>이름</th><th>생성일</th><th></th></tr></thead><tbody>
-  ${accts.map(u=>`<tr><td><code>${esc(u.id)}</code></td><td>${esc(u.name)}</td><td class="cap muted">${when(u.created)}</td>
-    <td class="num"><button class="btn sm" data-pw="${esc(u.id)}">비밀번호 초기화</button> <button class="btn sm danger" data-ux="${esc(u.id)}">삭제</button></td></tr>`).join('')||'<tr><td colspan="4" class="empty">등록된 계정 없음 · 계정 생성 시 매장에서 로그인하여 광고 다운로드 가능</td></tr>'}
+  ${accts.map((u) => `<tr><td><code>${esc(u.id)}</code></td><td>${esc(u.name)}</td><td class="cap muted">${when(u.created)}</td>
+    <td class="num"><button class="btn sm" data-pw="${esc(u.id)}">비밀번호 초기화</button> <button class="btn sm danger" data-ux="${esc(u.id)}">삭제</button></td></tr>`).join("") || '<tr><td colspan="4" class="empty">등록된 계정 없음 · 계정 생성 시 매장에서 로그인하여 광고 다운로드 가능</td></tr>'}
   </tbody></table></div></div>`;
-  const put=b=>act(()=>api('PUT','/api/stores/'+s.id,b));
-  on('[data-s]','onclick',el=>{openStore=el.dataset.s;draw()});
-  $('#ns').onclick=()=>{const n=prompt('매장명');if(n)act(async()=>{openStore=(await api('POST','/api/stores',{name:n})).id})};
-  $('#sn').onchange=e=>put({name:e.target.value});
-  if($('#ds'))$('#ds').onclick=()=>confirm('매장을 삭제하시겠습니까? 장비는 「기본」 매장으로 이동하고, 매장 계정은 삭제됩니다.')&&act(()=>api('DELETE','/api/stores/'+s.id));
-  $('#add').onchange=e=>e.target.value&&put({ads:[...s.ads,e.target.value]});
-  if($('#addall'))$('#addall').onclick=()=>put({ads:[...s.ads,...rest.map(a=>a.id)]});
-  const mv=(i,j)=>{const a=s.ads.slice();[a[i],a[j]]=[a[j],a[i]];put({ads:a})};
-  on('[data-up]','onclick',el=>mv(+el.dataset.up,+el.dataset.up-1));
-  on('[data-dn]','onclick',el=>mv(+el.dataset.dn,+el.dataset.dn+1));
-  on('[data-rm]','onclick',el=>put({ads:s.ads.filter((_,k)=>k!==+el.dataset.rm)}));
-  on('[data-v]','onclick',el=>preview(ad(el.dataset.v)));
-  $('#na').onclick=()=>newUser('store',s.id);
-  $('#code').onclick=async()=>{try{const r=await api('POST',`/api/stores/${s.id}/code`);$('#codeout').textContent=r.code}catch(x){alert(x.message)}};
+  const put2 = (b) => act(() => api("PUT", "/api/stores/" + s.id, b));
+  on("[data-s]", "onclick", (el) => {
+    openStore = el.dataset.s;
+    draw();
+  });
+  $("#ns").onclick = () => {
+    const n = prompt("매장명");
+    if (n) act(async () => {
+      openStore = (await api("POST", "/api/stores", { name: n })).id;
+    });
+  };
+  $("#sn").onchange = (e) => put2({ name: e.target.value });
+  if ($("#ds")) $("#ds").onclick = () => confirm("매장을 삭제하시겠습니까? 장비는 「기본」 매장으로 이동하고, 매장 계정은 삭제됩니다.") && act(() => api("DELETE", "/api/stores/" + s.id));
+  $("#add").onchange = (e) => e.target.value && put2({ ads: [...s.ads, e.target.value] });
+  if ($("#addall")) $("#addall").onclick = () => put2({ ads: [...s.ads, ...rest.map((a) => a.id)] });
+  const mv = (i, j) => {
+    const a = s.ads.slice();
+    [a[i], a[j]] = [a[j], a[i]];
+    put2({ ads: a });
+  };
+  on("[data-up]", "onclick", (el) => mv(+el.dataset.up, +el.dataset.up - 1));
+  on("[data-dn]", "onclick", (el) => mv(+el.dataset.dn, +el.dataset.dn + 1));
+  on("[data-rm]", "onclick", (el) => put2({ ads: s.ads.filter((_, k) => k !== +el.dataset.rm) }));
+  on("[data-v]", "onclick", (el) => preview(ad(el.dataset.v)));
+  $("#na").onclick = () => newUser("store", s.id);
+  $("#code").onclick = async () => {
+    try {
+      const r = await api("POST", `/api/stores/${s.id}/code`);
+      $("#codeout").textContent = r.code;
+    } catch (x) {
+      alert(x.message);
+    }
+  };
   userButtons();
 }
-function newUser(role,storeId){
-  const id=prompt(role==='admin'?'관리자 아이디 (영문·숫자)':'매장 계정 아이디 (영문·숫자, 예: gangnam1)');if(!id)return;
-  const name=prompt('이름 (예: 강남점 점장)')||'';
-  const pw=prompt('초기 비밀번호 (6자 이상)');if(!pw)return;
-  act(()=>api('POST','/api/users',{id,name,password:pw,role,storeId}));
+function newUser(role, storeId) {
+  const id = prompt(role === "admin" ? "관리자 아이디 (영문·숫자)" : "매장 계정 아이디 (영문·숫자, 예: gangnam1)");
+  if (!id) return;
+  const name = prompt("이름 (예: 강남점 점장)") || "";
+  const pw = prompt("초기 비밀번호 (6자 이상)");
+  if (!pw) return;
+  act(() => api("POST", "/api/users", { id, name, password: pw, role, storeId }));
 }
-function userButtons(){
-  on('[data-pw]','onclick',el=>{const pw=prompt(`${el.dataset.pw} 초기 비밀번호 (6자 이상)`);if(pw)act(()=>api('PUT','/api/users/'+el.dataset.pw,{password:pw}))});
-  on('[data-ux]','onclick',el=>confirm(`${el.dataset.ux} 계정을 삭제하시겠습니까?`)&&act(()=>api('DELETE','/api/users/'+el.dataset.ux)));
+function userButtons() {
+  on("[data-pw]", "onclick", (el) => {
+    const pw = prompt(`${el.dataset.pw} 초기 비밀번호 (6자 이상)`);
+    if (pw) act(() => api("PUT", "/api/users/" + el.dataset.pw, { password: pw }));
+  });
+  on("[data-ux]", "onclick", (el) => confirm(`${el.dataset.ux} 계정을 삭제하시겠습니까?`) && act(() => api("DELETE", "/api/users/" + el.dataset.ux)));
 }
-
-// ---------- 계정 ----------
-function users(){
-  const sname=id=>(S.stores.find(s=>s.id===id)||{}).name||'-';
-  $('#view').innerHTML=`
+function users() {
+  const sname = (id) => (S.stores.find((s) => s.id === id) || {}).name || "-";
+  $("#view").innerHTML = `
   <div class="qhead"><h2 class="formtitle">계정</h2><button class="btn outline" id="nu2">+ 매장 계정</button><button class="btn solid" id="nu1">+ 관리자 계정</button></div>
   <p class="sub">관리자: 전체 기능 · 매장 계정: 매장 광고 편성 요청, 배정 광고 및 시스템 업그레이드 파일 다운로드</p>
   <div class="panel"><div class="tblwrap"><table class="ltable"><thead><tr><th>아이디</th><th>이름</th><th>구분</th><th>매장</th><th>생성일</th><th></th></tr></thead><tbody>
-  ${S.users.map(u=>`<tr><td><code>${esc(u.id)}</code></td><td>${esc(u.name)}</td><td>${u.role==='admin'?'<span class="badge acc">관리자</span>':'<span class="badge gray">매장</span>'}</td>
-    <td>${u.role==='store'?`<select class="inp" data-us="${esc(u.id)}" style="width:auto">${S.stores.map(s=>`<option value="${s.id}" ${s.id===u.storeId?'selected':''}>${esc(s.name)}</option>`).join('')}</select>`:'-'}</td>
+  ${S.users.map((u) => `<tr><td><code>${esc(u.id)}</code></td><td>${esc(u.name)}</td><td>${u.role === "admin" ? '<span class="badge acc">관리자</span>' : '<span class="badge gray">매장</span>'}</td>
+    <td>${u.role === "store" ? `<select class="inp" data-us="${esc(u.id)}" style="width:auto">${S.stores.map((s) => `<option value="${s.id}" ${s.id === u.storeId ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select>` : "-"}</td>
     <td class="cap muted">${when(u.created)}</td>
-    <td class="num"><button class="btn sm" data-pw="${esc(u.id)}">비밀번호 초기화</button> ${u.id===S.me.id?'':`<button class="btn sm danger" data-ux="${esc(u.id)}">삭제</button>`}</td></tr>`).join('')}
+    <td class="num"><button class="btn sm" data-pw="${esc(u.id)}">비밀번호 초기화</button> ${u.id === S.me.id ? "" : `<button class="btn sm danger" data-ux="${esc(u.id)}">삭제</button>`}</td></tr>`).join("")}
   </tbody></table></div></div>`;
-  $('#nu1').onclick=()=>newUser('admin');
-  $('#nu2').onclick=()=>{if(S.stores.length===1)return newUser('store','default');
-    const n=prompt('매장 선택 (번호 입력)\n'+S.stores.map((s,i)=>`${i+1}. ${s.name}`).join('\n'));const s=S.stores[+n-1];if(s)newUser('store',s.id)};
-  on('[data-us]','onchange',el=>act(()=>api('PUT','/api/users/'+el.dataset.us,{storeId:el.value})));
+  $("#nu1").onclick = () => newUser("admin");
+  $("#nu2").onclick = () => {
+    if (S.stores.length === 1) return newUser("store", "default");
+    const n = prompt("매장 선택 (번호 입력)\n" + S.stores.map((s2, i) => `${i + 1}. ${s2.name}`).join("\n"));
+    const s = S.stores[+n - 1];
+    if (s) newUser("store", s.id);
+  };
+  on("[data-us]", "onchange", (el) => act(() => api("PUT", "/api/users/" + el.dataset.us, { storeId: el.value })));
   userButtons();
 }
-
-// ---------- 장비 ----------
-function devices(){
-  $('#view').innerHTML=`
+function devices() {
+  $("#view").innerHTML = `
   <div class="qhead"><h2 class="formtitle">장비</h2></div>
   <p class="sub">장비가 Wi-Fi로 서버에 최초 접속 시 자동 등록 · 매장 지정 시 해당 매장 광고 수신</p>
   <div class="panel"><div class="tblwrap"><table class="ltable"><thead><tr><th>장비 번호</th><th>이름</th><th>매장</th><th>버전</th><th class="num">잔여 용량</th><th>최종 접속</th><th></th></tr></thead><tbody>
-  ${S.devices.map(d=>`<tr><td><code>${esc(d.id)}</code></td><td><input class="inp" value="${esc(d.name)}" data-n="${esc(d.id)}" placeholder="예: 강남점 1번"></td>
-   <td><select class="inp" data-s="${esc(d.id)}">${S.stores.map(s=>`<option value="${s.id}" ${s.id===d.storeId?'selected':''}>${esc(s.name)}</option>`).join('')}</select></td>
-   <td>${esc(d.version||'-')}</td><td class="num">${d.freeBytes!=null?mb(d.freeBytes):'-'}</td><td class="cap muted">${when(d.lastSeen)}</td>
-   <td class="num"><button class="btn sm danger" data-x="${esc(d.id)}">삭제</button></td></tr>`).join('')||'<tr><td colspan="7" class="empty">등록된 장비 없음</td></tr>'}
+  ${S.devices.map((d) => `<tr><td><code>${esc(d.id)}</code></td><td><input class="inp" value="${esc(d.name)}" data-n="${esc(d.id)}" placeholder="예: 강남점 1번"></td>
+   <td><select class="inp" data-s="${esc(d.id)}">${S.stores.map((s) => `<option value="${s.id}" ${s.id === d.storeId ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select></td>
+   <td>${esc(d.version || "-")}</td><td class="num">${d.freeBytes != null ? mb(d.freeBytes) : "-"}</td><td class="cap muted">${when(d.lastSeen)}</td>
+   <td class="num"><button class="btn sm danger" data-x="${esc(d.id)}">삭제</button></td></tr>`).join("") || '<tr><td colspan="7" class="empty">등록된 장비 없음</td></tr>'}
   </tbody></table></div></div>`;
-  const put=(id,b)=>act(()=>api('PUT','/api/devices/'+encodeURIComponent(id),b));
-  on('[data-n]','onchange',el=>put(el.dataset.n,{name:el.value}));
-  on('[data-s]','onchange',el=>put(el.dataset.s,{storeId:el.value}));
-  on('[data-x]','onclick',el=>confirm('목록에서 삭제하시겠습니까? 재접속 시 「기본」 매장으로 재등록됩니다.')&&act(()=>api('DELETE','/api/devices/'+encodeURIComponent(el.dataset.x))));
+  const put2 = (id, b) => act(() => api("PUT", "/api/devices/" + encodeURIComponent(id), b));
+  on("[data-n]", "onchange", (el) => put2(el.dataset.n, { name: el.value }));
+  on("[data-s]", "onchange", (el) => put2(el.dataset.s, { storeId: el.value }));
+  on("[data-x]", "onclick", (el) => confirm("목록에서 삭제하시겠습니까? 재접속 시 「기본」 매장으로 재등록됩니다.") && act(() => api("DELETE", "/api/devices/" + encodeURIComponent(el.dataset.x))));
 }
-
-// ---------- 시스템 업그레이드 ----------
-const applied=r=>{const t=S.devices.filter(d=>!r.product||d.product===r.product);return t.length?`${t.filter(d=>d.version===r.version).length} / ${t.length}대`:'-'};
-function releases(){
-  const admin=isAdmin();
-  $('#view').innerHTML=`
+const applied = (r) => {
+  const t = S.devices.filter((d) => !r.product || d.product === r.product);
+  return t.length ? `${t.filter((d) => d.version === r.version).length} / ${t.length}대` : "-";
+};
+function releases() {
+  const admin = isAdmin();
+  $("#view").innerHTML = `
   <div class="qhead"><h2 class="formtitle">시스템 업그레이드</h2></div>
-  <p class="sub">${admin?'업로드 후 「배포」 실행 시 장비에 적용 · 제품별 1개 버전만 배포':'배포 중인 업그레이드 파일 · Wi-Fi 미연결 장비는 다운로드 후 SD 카드로 설치'}</p>
-  ${admin?`<div class="panel"><div class="panel-h"><h3>업그레이드 파일 업로드 (ota.cpio)</h3></div><div class="panel-b">
+  <p class="sub">${admin ? "업로드 후 「배포」 실행 시 장비에 적용 · 제품별 1개 버전만 배포" : "배포 중인 업그레이드 파일 · Wi-Fi 미연결 장비는 다운로드 후 SD 카드로 설치"}</p>
+  ${admin ? `<div class="panel"><div class="panel-h"><h3>업그레이드 파일 업로드 (ota.cpio)</h3></div><div class="panel-b">
     <div class="row" style="margin-bottom:12px"><input class="inp" id="rp" placeholder="제품명 (미입력 시 파일 정보 사용)"><input class="inp" id="rv" placeholder="버전 (미입력 시 파일 정보 사용)"><input class="inp grow" id="rn" placeholder="설명"></div>
-    <div class="drop" id="dz"><b>파일을 끌어 놓거나 클릭하여 선택</b>체크섬·제품명·버전 검사 후 저장 · 중단된 업로드는 같은 파일 선택 시 이어서 진행</div><div class="up" id="up">${upHtml()}</div></div></div>`:''}
-  <div class="panel"><div class="tblwrap"><table class="ltable"><thead><tr><th>제품</th><th>버전</th><th class="num">크기</th><th>SHA-256</th><th>설명</th><th>등록일</th><th>상태</th>${admin?'<th>적용 장비</th>':''}<th></th></tr></thead><tbody>
-  ${S.releases.slice().reverse().map(r=>`<tr><td>${esc(r.product||'-')}</td><td><b>${esc(r.version)}</b></td><td class="num">${mb(r.size)}</td><td><code title="${r.sha256}">${r.sha256.slice(0,12)}…</code></td>
-   <td>${esc(r.notes)}</td><td class="cap muted">${when(r.created)}</td><td>${r.active?'<span class="badge done">배포 중</span>':'<span class="badge gray">대기</span>'}</td>${admin?`<td>${applied(r)}</td>`:''}
-   <td class="num"><div class="row" style="justify-content:flex-end">${admin?(r.active?`<button class="btn sm" data-off="${r.id}">배포 중지</button>`:`<button class="btn sm solid" data-on="${r.id}">배포</button>`):''}
-   <a class="btn sm" href="/files/${r.id}" download>다운로드</a>${admin?` <button class="btn sm danger" data-x="${r.id}">삭제</button>`:''}</div></td></tr>`).join('')||'<tr><td colspan="9" class="empty">등록된 파일 없음</td></tr>'}
+    <div class="drop" id="dz"><b>파일을 끌어 놓거나 클릭하여 선택</b>체크섬·제품명·버전 검사 후 저장 · 중단된 업로드는 같은 파일 선택 시 이어서 진행</div><div class="up" id="up">${upHtml()}</div></div></div>` : ""}
+  <div class="panel"><div class="tblwrap"><table class="ltable"><thead><tr><th>제품</th><th>버전</th><th class="num">크기</th><th>SHA-256</th><th>설명</th><th>등록일</th><th>상태</th>${admin ? "<th>적용 장비</th>" : ""}<th></th></tr></thead><tbody>
+  ${S.releases.slice().reverse().map((r) => `<tr><td>${esc(r.product || "-")}</td><td><b>${esc(r.version)}</b></td><td class="num">${mb(r.size)}</td><td><code title="${r.sha256}">${r.sha256.slice(0, 12)}…</code></td>
+   <td>${esc(r.notes)}</td><td class="cap muted">${when(r.created)}</td><td>${r.active ? '<span class="badge done">배포 중</span>' : '<span class="badge gray">대기</span>'}</td>${admin ? `<td>${applied(r)}</td>` : ""}
+   <td class="num"><div class="row" style="justify-content:flex-end">${admin ? r.active ? `<button class="btn sm" data-off="${r.id}">배포 중지</button>` : `<button class="btn sm solid" data-on="${r.id}">배포</button>` : ""}
+   <a class="btn sm" href="/files/${r.id}" download>다운로드</a>${admin ? ` <button class="btn sm danger" data-x="${r.id}">삭제</button>` : ""}</div></td></tr>`).join("") || '<tr><td colspan="9" class="empty">등록된 파일 없음</td></tr>'}
   </tbody></table></div></div>`;
-  if(!admin)return;
-  dropZone($('#dz'),fs=>{const v=$('#rv').value.trim();
-    upload('release',{product:$('#rp').value.trim(),version:v,notes:$('#rn').value},fs[0])},false);
-  on('[data-on]','onclick',el=>confirm('이 버전을 배포하시겠습니까? 장비에서 업그레이드 실행 시 이 파일이 설치됩니다.')&&act(()=>api('PUT','/api/releases/'+el.dataset.on,{active:true})));
-  on('[data-off]','onclick',el=>act(()=>api('PUT','/api/releases/'+el.dataset.off,{active:false})));
-  on('[data-x]','onclick',el=>confirm('이 파일을 삭제하시겠습니까?')&&act(()=>api('DELETE','/api/releases/'+el.dataset.x)));
+  if (!admin) return;
+  dropZone($("#dz"), (fs) => {
+    const v = $("#rv").value.trim();
+    upload("release", { product: $("#rp").value.trim(), version: v, notes: $("#rn").value }, fs[0]);
+  }, false);
+  on("[data-on]", "onclick", (el) => confirm("이 버전을 배포하시겠습니까? 장비에서 업그레이드 실행 시 이 파일이 설치됩니다.") && act(() => api("PUT", "/api/releases/" + el.dataset.on, { active: true })));
+  on("[data-off]", "onclick", (el) => act(() => api("PUT", "/api/releases/" + el.dataset.off, { active: false })));
+  on("[data-x]", "onclick", (el) => confirm("이 파일을 삭제하시겠습니까?") && act(() => api("DELETE", "/api/releases/" + el.dataset.x)));
 }
-
-// ---------- 장비 로그 ----------
-async function reports(){
-  $('#view').innerHTML='<div class="qhead"><h2 class="formtitle">장비 로그</h2></div><p class="muted">불러오는 중…</p>';
-  const list=await api('GET','/api/reports');
-  const name=id=>{const d=S.devices.find(x=>x.id===id);return d&&d.name?`${esc(d.name)} <code>${esc(id)}</code>`:`<code>${esc(id||'-')}</code>`};
-  $('#view').innerHTML=`<div class="qhead"><h2 class="formtitle">장비 로그</h2><span class="cap muted">사용 용량 ${gb(S.disk.used)} · 서버 잔여 용량 ${gb(S.disk.free)}</span></div>
+async function reports() {
+  $("#view").innerHTML = '<div class="qhead"><h2 class="formtitle">장비 로그</h2></div><p class="muted">불러오는 중…</p>';
+  const list = await api("GET", "/api/reports");
+  const name = (id) => {
+    const d = S.devices.find((x) => x.id === id);
+    return d && d.name ? `${esc(d.name)} <code>${esc(id)}</code>` : `<code>${esc(id || "-")}</code>`;
+  };
+  $("#view").innerHTML = `<div class="qhead"><h2 class="formtitle">장비 로그</h2><span class="cap muted">사용 용량 ${gb(S.disk.used)} · 서버 잔여 용량 ${gb(S.disk.free)}</span></div>
   <p class="sub">장비 업그레이드·광고 수신 결과 (최근 300건)</p>
   <div class="panel"><div class="tblwrap"><table class="ltable"><thead><tr><th>시각</th><th>종류</th><th>장비</th><th>결과</th><th>내용</th></tr></thead><tbody>
-  ${list.map(r=>{const {at,kind,device,result,ip,...rest}=r;return `<tr><td class="cap muted">${when(at)}</td><td>${kind==='system'?'시스템':kind==='control'?'원격':'광고'}</td><td>${name(device)}</td>
-   <td>${result==='ok'?'<span class="badge done">ok</span>':`<span class="badge bad">${esc(result||'-')}</span>`}</td><td><code>${esc(JSON.stringify(rest))}</code></td></tr>`}).join('')||'<tr><td colspan="5" class="empty">로그 없음</td></tr>'}
+  ${list.map((r) => {
+    const _a = r, { at, kind, device, result, ip } = _a, rest = __objRest(_a, ["at", "kind", "device", "result", "ip"]);
+    return `<tr><td class="cap muted">${when(at)}</td><td>${kind === "system" ? "시스템" : kind === "control" ? "원격" : "광고"}</td><td>${name(device)}</td>
+   <td>${result === "ok" ? '<span class="badge done">ok</span>' : `<span class="badge bad">${esc(result || "-")}</span>`}</td><td><code>${esc(JSON.stringify(rest))}</code></td></tr>`;
+  }).join("") || '<tr><td colspan="5" class="empty">로그 없음</td></tr>'}
   </tbody></table></div></div>`;
 }
-
-// ---------- 원격 실행 (관리자) : 서버의 /api/control/* 사용 ----------
-let rdev='';
-// 광고 목록을 차례로 반복 재생
-function rotate(v,list,label){let i=0;const go=()=>{const a=list[i%list.length];v.src=videoSrc(a);if(label)label.textContent=a.name;v.play().catch(()=>{})};v.onended=()=>{i++;go()};go()}
-async function remote(){
-  const {devices:list}=await api('GET','/api/control/devices');if(tab!=='remote')return;
-  const d=list.find(x=>x.id===rdev)||list[0];
-  if(!d){$('#view').innerHTML='<div class="qhead"><h2 class="formtitle">원격 실행</h2></div><div class="panel"><div class="empty">등록된 장비 없음</div></div>';return}
-  rdev=d.id;const s=d.state||{},off=d.online&&d.linked?'':'disabled',i=Math.max(0,d.ads.findIndex(a=>a.id===s.adId));
-  const cur=s.playing?d.ads[i]:null;
-  $('#view').innerHTML=`
+let rdev = "";
+function rotate(v, list, label) {
+  let i = 0;
+  const go = () => {
+    const a = list[i % list.length];
+    v.src = videoSrc(a);
+    if (label) label.textContent = a.name;
+    v.play().catch(() => {
+    });
+  };
+  v.onended = () => {
+    i++;
+    go();
+  };
+  go();
+}
+async function remote() {
+  var _a, _b;
+  const { devices: list } = await api("GET", "/api/control/devices");
+  if (tab !== "remote") return;
+  const d = list.find((x) => x.id === rdev) || list[0];
+  if (!d) {
+    $("#view").innerHTML = '<div class="qhead"><h2 class="formtitle">원격 실행</h2></div><div class="panel"><div class="empty">등록된 장비 없음</div></div>';
+    return;
+  }
+  rdev = d.id;
+  const s = d.state || {}, off = d.online && d.linked ? "" : "disabled", i = Math.max(0, d.ads.findIndex((a) => a.id === s.adId));
+  const cur = s.playing ? d.ads[i] : null;
+  $("#view").innerHTML = `
   <div class="qhead"><h2 class="formtitle">원격 실행</h2></div>
   <p class="sub">장비 선택 후 광고 재생·정지·음량·업그레이드 실행 · 가열·조리는 원격으로 실행하지 않음</p>
-  <div class="row" style="margin-bottom:14px"><div class="seg">${list.map(x=>`<button class="btn sm ${x.id===d.id?'on':''}" data-d="${esc(x.id)}">${esc(x.name||x.id)}</button>`).join('')}</div></div>
-  <div class="panel"><div class="panel-h"><h3>${esc(d.name||d.id)} <span class="cap muted">${esc(d.store)} · 버전 ${esc(d.version||'-')}</span></h3><span class="badge ${d.online?'done':'gray'}">${d.online?'온라인':'오프라인'}</span></div>
-  <div class="panel-b"><div class="screen tap" id="rscr" style="max-width:520px">${cur?`<span class="tag">${esc(cur.name)}</span>`:'<span class="tag">대기 화면</span><span class="peek">▶ 눌러서 광고 미리보기</span>'}</div>
-   <div class="row" style="margin-top:12px"><select class="inp" id="rsel" ${off}>${d.ads.map(a=>`<option value="${a.id}" ${a.id===s.adId?'selected':''}>${esc(a.name)}</option>`).join('')}</select>
-    <button class="btn solid" data-c="play" ${d.ads.length?off:'disabled'}>▶ 재생</button><button class="btn" data-c="play_all" ${off}>전체 순환</button><button class="btn" data-c="stop" ${off}>■ 정지</button></div>
-   <div class="field" style="margin-top:12px"><label>음량 ${s.volume??50}</label><input type="range" id="rvol" min="0" max="100" value="${s.volume??50}" ${off}></div>
+  <div class="row" style="margin-bottom:14px"><div class="seg">${list.map((x) => `<button class="btn sm ${x.id === d.id ? "on" : ""}" data-d="${esc(x.id)}">${esc(x.name || x.id)}</button>`).join("")}</div></div>
+  <div class="panel"><div class="panel-h"><h3>${esc(d.name || d.id)} <span class="cap muted">${esc(d.store)} · 버전 ${esc(d.version || "-")}</span></h3><span class="badge ${d.online ? "done" : "gray"}">${d.online ? "온라인" : "오프라인"}</span></div>
+  <div class="panel-b"><div class="screen tap" id="rscr" style="max-width:520px">${cur ? `<span class="tag">${esc(cur.name)}</span>` : '<span class="tag">대기 화면</span><span class="peek">▶ 눌러서 광고 미리보기</span>'}</div>
+   <div class="row" style="margin-top:12px"><select class="inp" id="rsel" ${off}>${d.ads.map((a) => `<option value="${a.id}" ${a.id === s.adId ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select>
+    <button class="btn solid" data-c="play" ${d.ads.length ? off : "disabled"}>▶ 재생</button><button class="btn" data-c="play_all" ${off}>전체 순환</button><button class="btn" data-c="stop" ${off}>■ 정지</button></div>
+   <div class="field" style="margin-top:12px"><label>음량 ${(_a = s.volume) != null ? _a : 50}</label><input type="range" id="rvol" min="0" max="100" value="${(_b = s.volume) != null ? _b : 50}" ${off}></div>
    <div class="row"><button class="btn" data-c="sync_ads" ${off}>광고 받기</button><button class="btn" data-c="upgrade" ${off}>업그레이드</button><button class="btn danger" data-c="reboot" ${off}>재부팅</button><span class="muted" id="rmsg"></span></div></div></div>`;
-  const send=async(name,args)=>{try{const c=await api('POST',`/api/control/devices/${encodeURIComponent(d.id)}/command`,{name,args});
-      let r={status:'sent'};for(let n=0;n<60&&(r.status==='sent'||r.status==='queued');n++){r=await api('GET','/api/control/commands/'+c.id);if(r.status!=='done')await sleep(1000)}
-      await load();await remote();const m=$('#rmsg');if(m)m.textContent=r.status==='done'?'실행 완료':'실행 실패: '+(r.error||r.status)}catch(x){if(x.message!=='login')alert(x.message)}};
-  // 장비에 명령을 보내지 않고 이 화면에서만 광고를 돌려 본다
-  const list2=d.ads.map(a=>ad(a.id)).filter(Boolean);
-  const show=l=>{const box=$('#rscr');if(!l.length)return;let v=box.querySelector('video');
-    if(v){v.remove();box.querySelector('.peek')?.removeAttribute('hidden');return}
-    v=document.createElement('video');v.muted=v.playsInline=true;box.prepend(v);box.querySelector('.peek')?.setAttribute('hidden','');rotate(v,l,box.querySelector('.tag'))};
-  $('#rscr').onclick=()=>show(list2);
-  if(s.playing)show(s.adId?list2.filter(a=>a.id===s.adId):list2);
-  on('[data-d]','onclick',el=>{rdev=el.dataset.d;remote()});
-  on('[data-c]','onclick',el=>{const c=el.dataset.c;if((c==='upgrade'||c==='reboot')&&!confirm('실행하시겠습니까? 장비가 다시 켜질 수 있습니다.'))return;send(c,c==='play'?{adId:$('#rsel').value}:{})});
-  $('#rvol').onchange=e=>send('volume',{level:+e.target.value});
+  const send = async (name, args) => {
+    try {
+      const c = await api("POST", `/api/control/devices/${encodeURIComponent(d.id)}/command`, { name, args });
+      let r = { status: "sent" };
+      for (let n = 0; n < 60 && (r.status === "sent" || r.status === "queued"); n++) {
+        r = await api("GET", "/api/control/commands/" + c.id);
+        if (r.status !== "done") await sleep(1e3);
+      }
+      await load();
+      await remote();
+      const m = $("#rmsg");
+      if (m) m.textContent = r.status === "done" ? "실행 완료" : "실행 실패: " + (r.error || r.status);
+    } catch (x) {
+      if (x.message !== "login") alert(x.message);
+    }
+  };
+  const list2 = d.ads.map((a) => ad(a.id)).filter(Boolean);
+  const show = (l) => {
+    var _a2, _b2;
+    const box = $("#rscr");
+    if (!l.length) return;
+    let v = box.querySelector("video");
+    if (v) {
+      v.remove();
+      (_a2 = box.querySelector(".peek")) == null ? void 0 : _a2.removeAttribute("hidden");
+      return;
+    }
+    v = document.createElement("video");
+    v.muted = v.playsInline = true;
+    box.prepend(v);
+    (_b2 = box.querySelector(".peek")) == null ? void 0 : _b2.setAttribute("hidden", "");
+    rotate(v, l, box.querySelector(".tag"));
+  };
+  $("#rscr").onclick = () => show(list2);
+  if (s.playing) show(s.adId ? list2.filter((a) => a.id === s.adId) : list2);
+  on("[data-d]", "onclick", (el) => {
+    rdev = el.dataset.d;
+    remote();
+  });
+  on("[data-c]", "onclick", (el) => {
+    const c = el.dataset.c;
+    if ((c === "upgrade" || c === "reboot") && !confirm("실행하시겠습니까? 장비가 다시 켜질 수 있습니다.")) return;
+    send(c, c === "play" ? { adId: $("#rsel").value } : {});
+  });
+  $("#rvol").onchange = (e) => send("volume", { level: +e.target.value });
 }
-// ---------- 저장 (IndexedDB, 막혀 있으면 메모리) ----------
-const mem=new Map(),URLS={};
-const idb=new Promise(ok=>{try{const r=indexedDB.open('ramen-test',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=r.onblocked=()=>ok(null)}catch{ok(null)}setTimeout(()=>ok(null),2000)});
-const tx=async(mode,f)=>{const d=await idb;if(!d)return null;return new Promise((ok,bad)=>{const t=d.transaction('kv',mode),r=f(t.objectStore('kv'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>bad(t.error)})};
-const get=async k=>mem.has(k)?mem.get(k):await tx('readonly',s=>s.get(k)).catch(()=>null);
-const put=async(k,v)=>{mem.set(k,v);await tx('readwrite',s=>s.put(v,k)).catch(()=>{})};
-const del=async k=>{mem.set(k,null);await tx('readwrite',s=>s.delete(k)).catch(()=>{})};
-const now=()=>new Date().toISOString(),newId=()=>[...crypto.getRandomValues(new Uint8Array(4))].map(x=>x.toString(16).padStart(2,'0')).join('');
-const sha=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',s instanceof ArrayBuffer?s:new TextEncoder().encode(s)))].map(x=>x.toString(16).padStart(2,'0')).join('');
-function fresh(){
-  const ads=[['얼큰 라면',1],['치즈 토핑',2],['시원한 음료',3]].map(([name,n])=>({id:'0000000'+n,sample:n,name,status:'ready',created:now(),srcW:1280,srcH:800,srcDur:5,duration:5,size:120000,proxy:true,thumb:true,fit:'fit',edit:{start:0,end:0,volume:1,fit:'auto',rotate:0}}));
-  const ids=ads.map(a=>a.id);
-  return {session:null,ads,users:[],releases:[],reports:[],commands:{},
-    stores:[{id:'default',name:'기본',code:'S001',ads:[],offered:[]},{id:'aaaaaaaa',name:'강남점',code:'S002',ads:ids.slice(0,2),offered:ids}],
-    devices:[{id:'SIM01',name:'강남점 1번(가상)',storeId:'aaaaaaaa',version:'1.0.0',freeBytes:3e9,lastSeen:now(),playing:false,adId:null,volume:50}]};
+const mem = /* @__PURE__ */ new Map(), URLS = {};
+const idb = new Promise((ok) => {
+  try {
+    const r = indexedDB.open("ramen-test", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("kv");
+    r.onsuccess = () => ok(r.result);
+    r.onerror = r.onblocked = () => ok(null);
+  } catch (e) {
+    ok(null);
+  }
+  setTimeout(() => ok(null), 2e3);
+});
+let noDb = false;
+const tx = async (mode, f) => {
+  const d = await idb;
+  if (!d || noDb) return null;
+  return new Promise((ok, bad) => {
+    const timer = setTimeout(() => {
+      noDb = true;
+      ok(null);
+    }, 1500);
+    try {
+      const t = d.transaction("kv", mode), r = f(t.objectStore("kv"));
+      t.oncomplete = () => {
+        clearTimeout(timer);
+        ok(r.result);
+      };
+      t.onerror = t.onabort = () => {
+        clearTimeout(timer);
+        bad(t.error);
+      };
+    } catch (e) {
+      clearTimeout(timer);
+      bad(e);
+    }
+  });
+};
+const get = async (k) => mem.has(k) ? mem.get(k) : await tx("readonly", (s) => s.get(k)).catch(() => null);
+const put = async (k, v) => {
+  mem.set(k, v);
+  await tx("readwrite", (s) => s.put(v, k)).catch(() => {
+  });
+};
+const del = async (k) => {
+  mem.set(k, null);
+  await tx("readwrite", (s) => s.delete(k)).catch(() => {
+  });
+};
+const now = () => (/* @__PURE__ */ new Date()).toISOString(), newId = () => [...crypto.getRandomValues(new Uint8Array(4))].map((x) => x.toString(16).padStart(2, "0")).join("");
+const sha = async (s) => !(window.crypto && crypto.subtle) ? "plain:" + (typeof s === "string" ? s : s.byteLength) : [...new Uint8Array(await crypto.subtle.digest("SHA-256", s instanceof ArrayBuffer ? s : new TextEncoder().encode(s)))].map((x) => x.toString(16).padStart(2, "0")).join("");
+function fresh() {
+  const ads2 = [["얼큰 라면", 1], ["치즈 토핑", 2], ["시원한 음료", 3]].map(([name, n]) => ({ id: "0000000" + n, sample: n, name, status: "ready", created: now(), srcW: 1280, srcH: 800, srcDur: 5, duration: 5, size: 12e4, proxy: true, thumb: true, fit: "fit", edit: { start: 0, end: 0, volume: 1, fit: "auto", rotate: 0 } }));
+  const ids = ads2.map((a) => a.id);
+  return {
+    session: null,
+    ads: ads2,
+    users: [],
+    releases: [],
+    reports: [],
+    commands: {},
+    stores: [{ id: "default", name: "기본", code: "S001", ads: [], offered: [] }, { id: "aaaaaaaa", name: "강남점", code: "S002", ads: ids.slice(0, 2), offered: ids }],
+    devices: [{ id: "SIM01", name: "강남점 1번(가상)", storeId: "aaaaaaaa", version: "1.0.0", freeBytes: 3e9, lastSeen: now(), playing: false, adId: null, volume: 50 }]
+  };
 }
-const json=(o,code=200)=>new Response(JSON.stringify(o),{status:code,headers:{'Content-Type':'application/json'}});
-const err=(m,code=400)=>json({error:m},code);
-const pub=u=>({id:u.id,role:u.role,name:u.name||'',storeId:u.storeId||null,created:u.created,mustChange:!!u.mustChange});
-const mkUser=async(id,pw,role,storeId,name,mustChange)=>({id,role,storeId,name,hash:await sha(id+'|'+pw),created:now(),mustChange});
-
-async function mock(req,p){
-  const D=await get('db')||fresh(), m=req.method, body=async()=>await req.json().catch(()=>({}));
-  const save=async o=>{await put('db',D);return o instanceof Response?o:json(o)};
-  const by=(l,id)=>l.find(x=>x.id===id);
-  const has=r=>D.users.some(u=>u.role===r);
-  if(p==='/api/demo/status')return json({admin:has('admin'),store:has('store')});
-  if(p==='/api/demo/setup'&&m==='POST'){const b=await body(),role=b.role==='admin'?'admin':'store';
-    if(has(role))return err('이미 설정됨',409);
-    if(!/^[\w.-]{2,32}$/.test(b.id||'')||by(D.users,b.id))return err('아이디는 영문·숫자 2자 이상(두 계정은 서로 다르게)');
-    if((b.password||'').length<6)return err('비밀번호는 6자 이상');
-    D.users.push(await mkUser(b.id,b.password,role,role==='store'?'aaaaaaaa':undefined,'',false));return save({ok:true})}
-  // 시험판: 비밀번호 없이 역할만 골라 들어간다
-  if(p==='/api/demo/enter'){const role=(await body()).role==='admin'?'admin':'store';let u=D.users.find(v=>v.role===role&&!v.mustChange)||D.users.find(v=>v.role===role);
-    if(!u){u=await mkUser(role==='admin'?'admin':'vendor',newId()+newId(),role,role==='store'?'aaaaaaaa':undefined,'',false);D.users.push(u)}
-    delete u.mustChange;D.session=u.id;return save(pub(u))}
-  // 초기 화면에서 보여줄 광고: 가게에 편성(승인)된 것
-  if(p==='/api/demo/playlist'){const ids=[...new Set(D.stores.flatMap(s=>s.ads))],list=ids.map(id=>by(D.ads,id)).filter(a=>a&&a.status==='ready');
-    for(const a of list)if(!a.sample&&!URLS[a.id]){const f=await get('file:'+a.id);if(f)URLS[a.id]=URL.createObjectURL(f)}
-    return json(list.length?list:fresh().ads)}
-  if(p==='/api/demo/reset'){mem.clear();await tx('readwrite',s=>s.clear());return json({ok:true})}
-  if(p==='/api/login'){const b=await body(),u=by(D.users,String(b.id||'').trim());
-    if(!u||u.hash!==await sha(u.id+'|'+b.password))return err('아이디 또는 비밀번호가 맞지 않습니다',401);
-    D.session=u.id;return save(pub(u))}
-  if(p==='/api/logout'){D.session=null;return save({ok:true})}
-  const me=by(D.users,D.session); if(!me)return err('login',401);
-  const admin=me.role==='admin', mine=admin?null:by(D.stores,me.storeId);
-  const ready=ids=>ids.map(id=>by(D.ads,id)).filter(a=>a&&a.status==='ready');
-  const poolIds=s=>[...new Set([...s.ads,...s.offered,...D.ads.filter(a=>a.ownerStoreId===s.id).map(a=>a.id)])];
-  const log=(kind,o)=>{D.reports.unshift({at:now(),kind,...o});D.reports.length=Math.min(D.reports.length,300)};
+const json = (o, code = 200) => new Response(JSON.stringify(o), { status: code, headers: { "Content-Type": "application/json" } });
+const err = (m, code = 400) => json({ error: m }, code);
+const pub = (u) => ({ id: u.id, role: u.role, name: u.name || "", storeId: u.storeId || null, created: u.created, mustChange: !!u.mustChange });
+const mkUser = async (id, pw, role, storeId, name, mustChange) => ({ id, role, storeId, name, hash: await sha(id + "|" + pw), created: now(), mustChange });
+async function mock(req, p) {
+  const D = await get("db") || fresh(), m = req.method, body = async () => await req.json().catch(() => ({}));
+  const save = async (o) => {
+    await put("db", D);
+    return o instanceof Response ? o : json(o);
+  };
+  const by = (l, id) => l.find((x2) => x2.id === id);
+  const has = (r) => D.users.some((u) => u.role === r);
+  if (p === "/api/demo/status") return json({ admin: has("admin"), store: has("store") });
+  if (p === "/api/demo/setup" && m === "POST") {
+    const b = await body(), role = b.role === "admin" ? "admin" : "store";
+    if (has(role)) return err("이미 설정됨", 409);
+    if (!/^[\w.-]{2,32}$/.test(b.id || "") || by(D.users, b.id)) return err("아이디는 영문·숫자 2자 이상(두 계정은 서로 다르게)");
+    if ((b.password || "").length < 6) return err("비밀번호는 6자 이상");
+    D.users.push(await mkUser(b.id, b.password, role, role === "store" ? "aaaaaaaa" : void 0, "", false));
+    return save({ ok: true });
+  }
+  if (p === "/api/demo/enter") {
+    const role = (await body()).role === "admin" ? "admin" : "store";
+    let u = D.users.find((v) => v.role === role && !v.mustChange) || D.users.find((v) => v.role === role);
+    if (!u) {
+      u = await mkUser(role === "admin" ? "admin" : "vendor", newId() + newId(), role, role === "store" ? "aaaaaaaa" : void 0, "", false);
+      D.users.push(u);
+    }
+    delete u.mustChange;
+    D.session = u.id;
+    return save(pub(u));
+  }
+  if (p === "/api/demo/playlist") {
+    const ids = [...new Set(D.stores.flatMap((s) => s.ads))], list = ids.map((id) => by(D.ads, id)).filter((a) => a && a.status === "ready");
+    for (const a of list) if (!a.sample && !URLS[a.id]) {
+      const f = await get("file:" + a.id);
+      if (f) URLS[a.id] = URL.createObjectURL(f);
+    }
+    return json(list.length ? list : fresh().ads);
+  }
+  if (p === "/api/demo/reset") {
+    mem.clear();
+    await tx("readwrite", (s) => s.clear());
+    return json({ ok: true });
+  }
+  if (p === "/api/login") {
+    const b = await body(), u = by(D.users, String(b.id || "").trim());
+    if (!u || u.hash !== await sha(u.id + "|" + b.password)) return err("아이디 또는 비밀번호가 맞지 않습니다", 401);
+    D.session = u.id;
+    return save(pub(u));
+  }
+  if (p === "/api/logout") {
+    D.session = null;
+    return save({ ok: true });
+  }
+  const me = by(D.users, D.session);
+  if (!me) return err("login", 401);
+  const admin = me.role === "admin", mine2 = admin ? null : by(D.stores, me.storeId);
+  const ready = (ids) => ids.map((id) => by(D.ads, id)).filter((a) => a && a.status === "ready");
+  const poolIds = (s) => [.../* @__PURE__ */ new Set([...s.ads, ...s.offered, ...D.ads.filter((a) => a.ownerStoreId === s.id).map((a) => a.id)])];
+  const log = (kind, o) => {
+    D.reports.unshift(__spreadValues({ at: now(), kind }, o));
+    D.reports.length = Math.min(D.reports.length, 300);
+  };
   let x;
-  if(p==='/api/state'){
-    const out={me:pub(me),adExt:'.mov',ads:admin?D.ads:ready(mine.ads),releases:D.releases.filter(r=>r.active)};
-    if(mine){out.store={id:mine.id,name:mine.name,code:mine.code,ads:mine.ads,request:mine.request||null};out.pool=poolIds(mine).map(id=>by(D.ads,id)).filter(Boolean)}
-    else Object.assign(out,{releases:D.releases,stores:D.stores,devices:D.devices,users:D.users.map(pub),disk:{used:D.ads.concat(D.releases).reduce((n,a)=>n+(a.size||0),0),free:40*1024**3}});
-    return json(out)}
-  if(p==='/api/me/password'){const b=await body();
-    if(me.hash!==await sha(me.id+'|'+b.old))return err('현재 비밀번호 불일치');
-    if(String(b.password||'').length<6)return err('새 비밀번호는 6자 이상');
-    me.hash=await sha(me.id+'|'+b.password);delete me.mustChange;return save({ok:true})}
-
-  // ---- 조각 업로드 ----
-  if(p==='/api/uploads'&&m==='POST'){const b=await body();
-    if((b.kind==='release'||b.kind==='ad')&&!admin)return err('관리자 권한 필요',403);
-    if(b.size>200*1048576)return err('시험판은 파일당 200MB 까지',413);
-    const id=newId();await put('up:'+id,{meta:b,by:me.id,parts:[],received:0});return json({id,received:0})}
-  if(x=/^\/api\/uploads\/([a-f0-9]{8})$/.exec(p)){const u=await get('up:'+x[1]);
-    if(!u||u.by!==me.id)return err('not found',404);
-    if(m==='GET')return json({received:u.received,done:false});
-    const chunk=await req.blob();u.parts.push(chunk);u.received+=chunk.size;
-    if(u.received<u.meta.size){await put('up:'+x[1],u);return json({received:u.received,done:false})}
-    const b=u.meta,file=new Blob(u.parts);await del('up:'+x[1]);
-    if(b.kind==='release'){
-      if(!b.version)return err('버전을 넣어 주세요 (시험판은 파일 안의 값을 읽지 않음)');
-      D.releases.push({id:newId(),product:b.product||'',version:b.version,notes:b.notes||'',created:now(),active:false,size:file.size,sha256:await sha(await file.arrayBuffer())});
-    }else{
-      const a={id:newId(),name:String(b.name||'광고').slice(0,80),status:'ready',created:now(),srcW:b.w||1280,srcH:b.h||800,srcDur:b.dur||10,duration:b.dur||10,size:file.size,proxy:true,thumb:!!b.thumb,fit:(b.h||800)>(b.w||1280)?'fill':'fit',edit:{start:0,end:0,volume:1,fit:'auto',rotate:0}};
-      await put('file:'+a.id,file.slice(0,file.size,'video/mp4'));
-      if(b.thumb)a.thumbData=b.thumb;
-      if(mine)a.ownerStoreId=mine.id;D.ads.push(a)}
-    return save({received:u.received,done:true})}
-
-  // ---- 매장(업체) 계정 ----
-  if(mine&&(x=/^\/api\/my\/ads\/([a-f0-9]{8})$/.exec(p))&&m==='DELETE'){const a=by(D.ads,x[1]);
-    if(!a||a.ownerStoreId!==mine.id)return err('not found',404);
-    if(mine.ads.includes(a.id))return err('송출 중인 광고는 삭제 불가(편성 제외 승인 후 삭제)',409);
-    D.ads=D.ads.filter(v=>v!==a);if(mine.request)mine.request.ads=mine.request.ads.filter(i=>i!==a.id);await del('file:'+a.id);return save({ok:true})}
-  if(mine&&p==='/api/my/request'){const b=await body(),pool=new Set(poolIds(mine));
-    mine.request={ads:[...new Set(b.ads||[])].filter(id=>pool.has(id)),status:'pending',reason:'',at:now(),by:me.id};return save(mine.request)}
-  if(!admin)return err('관리자 권한 필요',403);
-
-  // ---- 관리자 ----
-  if(x=/^\/api\/requests\/(default|[a-f0-9]{8})$/.exec(p)){const s=by(D.stores,x[1]),b=await body();
-    if(!s||!s.request||s.request.status!=='pending')return err('대기 중인 요청이 없습니다',404);
-    if(b.approve){s.ads=s.request.ads.slice();s.request.status='approved'}else{s.request.status='rejected';s.request.reason=String(b.reason||'')}
-    return save(s.request)}
-  if(x=/^\/api\/stores\/(default|[a-f0-9]{8})\/code$/.exec(p)){const s=by(D.stores,x[1]);return json({store:s.code,code:String(crypto.getRandomValues(new Uint32Array(1))[0]%1e6).padStart(6,'0'),minutes:10})}
-  if(p==='/api/stores'&&m==='POST'){const b=await body(),s={id:newId(),name:String(b.name||'새 매장'),code:'S'+String(D.stores.length+1).padStart(3,'0'),ads:[],offered:[]};D.stores.push(s);return save(s)}
-  if(x=/^\/api\/stores\/(default|[a-f0-9]{8})$/.exec(p)){const s=by(D.stores,x[1]);if(!s)return err('not found',404);
-    if(m==='PUT'){const b=await body();if(b.name)s.name=b.name;if(b.ads){s.ads=[...new Set(b.ads)].filter(id=>by(D.ads,id));s.offered=[...new Set([...s.offered,...s.ads])]}return save(s)}
-    if(s.id==='default')return err('기본 매장은 지울 수 없습니다',409);
-    D.devices.forEach(d=>{if(d.storeId===s.id)d.storeId='default'});D.users=D.users.filter(u=>u.storeId!==s.id);D.stores=D.stores.filter(v=>v!==s);return save({ok:true})}
-  if((x=/^\/api\/ads\/([a-f0-9]{8})(\/edit)?$/.exec(p))){const a=by(D.ads,x[1]);if(!a)return err('not found',404);
-    if(x[2]){a.edit=await body();a.fit=a.edit.fit==='auto'?(a.srcH>a.srcW?'fill':'fit'):a.edit.fit;a.duration=Math.round(((a.edit.end||a.srcDur)-a.edit.start)*10)/10;return save(a)}
-    if(m==='PATCH'){const b=await body();if(b.name)a.name=b.name;return save(a)}
-    D.ads=D.ads.filter(v=>v!==a);D.stores.forEach(s=>{s.ads=s.ads.filter(i=>i!==a.id);s.offered=s.offered.filter(i=>i!==a.id)});await del('file:'+a.id);return save({ok:true})}
-  if(x=/^\/api\/devices\/([\w.:-]+)$/.exec(p)){const d=by(D.devices,decodeURIComponent(x[1]));if(!d)return err('not found',404);
-    if(m==='DELETE'){D.devices=D.devices.filter(v=>v!==d);return save({ok:true})}
-    const b=await body();if('name' in b)d.name=b.name;if(b.storeId)d.storeId=b.storeId;return save(d)}
-  if(p==='/api/users'&&m==='POST'){const b=await body();
-    if(!/^[\w.-]{2,32}$/.test(b.id||''))return err('아이디는 영문·숫자 2~32자');if(by(D.users,b.id))return err('이미 있는 아이디입니다',409);
-    if((b.password||'').length<6)return err('비밀번호는 6자 이상');
-    D.users.push(await mkUser(b.id,b.password,b.role==='admin'?'admin':'store',b.role==='admin'?undefined:b.storeId,b.name||'',true));return save({ok:true})}
-  if(x=/^\/api\/users\/([\w.-]+)$/.exec(p)){const u=by(D.users,x[1]);if(!u)return err('not found',404);
-    if(m==='DELETE'){if(u===me)return err('지금 로그인한 계정은 지울 수 없습니다',409);D.users=D.users.filter(v=>v!==u);return save({ok:true})}
-    const b=await body();if(b.storeId)u.storeId=b.storeId;if(b.password){if(b.password.length<6)return err('비밀번호는 6자 이상');u.hash=await sha(u.id+'|'+b.password);if(u!==me)u.mustChange=true}return save(pub(u))}
-  if(x=/^\/api\/releases\/([a-f0-9]{8})$/.exec(p)){const r=by(D.releases,x[1]);if(!r)return err('not found',404);
-    if(m==='DELETE'){D.releases=D.releases.filter(v=>v!==r);return save({ok:true})}
-    const b=await body();if(b.active)D.releases.forEach(v=>{if(v.product===r.product)v.active=false});r.active=!!b.active;return save(r)}
-  if(p==='/api/reports')return json(D.reports);
-
-  // ---- 원격 실행 (server 쪽 control.js 와 같은 주소) ----
-  if(p==='/api/control/devices')return json({role:me.role,devices:D.devices.map(d=>({id:d.id,name:d.name,store:(by(D.stores,d.storeId)||D.stores[0]).name,version:d.version,online:true,linked:true,
-    state:{playing:d.playing,adId:d.adId,volume:d.volume},ads:ready((by(D.stores,d.storeId)||D.stores[0]).ads).map(a=>({id:a.id,name:a.name}))}))});
-  if(x=/^\/api\/control\/devices\/([\w.:-]+)\/command$/.exec(p)){const d=by(D.devices,decodeURIComponent(x[1])),b=await body();if(!d)return err('not found',404);
-    const ads=ready((by(D.stores,d.storeId)||D.stores[0]).ads),arg=b.args||{};let note='';
-    if(b.name==='play'){if(!ads.some(a=>a.id===arg.adId))return err('이 매장에 편성된 광고가 아닙니다');d.playing=true;d.adId=arg.adId}
-    else if(b.name==='play_all'){if(!ads.length)return err('편성 광고 없음');d.playing=true;d.adId=null}
-    else if(b.name==='stop')d.playing=false;
-    else if(b.name==='volume')d.volume=Math.min(100,Math.max(0,arg.level|0));
-    else if(b.name==='upgrade'){const r=D.releases.find(v=>v.active);if(!r||r.version===d.version)return err('배포 중인 새 버전이 없습니다');d.version=r.version;d.playing=false;note=r.version}
-    else if(b.name==='reboot')d.playing=false;
-    else if(b.name!=='sync_ads')return err('허용되지 않은 명령');
-    d.lastSeen=now();const id=newId()+newId();D.commands={[id]:{status:'done'}};
-    log('control',{device:d.id,result:'ok',command:b.name,by:me.id,version:note||undefined});return save({id,status:'sent'})}
-  if(x=/^\/api\/control\/commands\/([a-f0-9]{16})$/.exec(p))return json(D.commands[x[1]]||{status:'expired'});
-  return err('시험판에서 지원하지 않는 기능',404);
+  if (p === "/api/state") {
+    const out = { me: pub(me), adExt: ".mov", ads: admin ? D.ads : ready(mine2.ads), releases: D.releases.filter((r) => r.active) };
+    if (mine2) {
+      out.store = { id: mine2.id, name: mine2.name, code: mine2.code, ads: mine2.ads, request: mine2.request || null };
+      out.pool = poolIds(mine2).map((id) => by(D.ads, id)).filter(Boolean);
+    } else Object.assign(out, { releases: D.releases, stores: D.stores, devices: D.devices, users: D.users.map(pub), disk: { used: D.ads.concat(D.releases).reduce((n, a) => n + (a.size || 0), 0), free: 40 * 1024 ** 3 } });
+    return json(out);
+  }
+  if (p === "/api/me/password") {
+    const b = await body();
+    if (me.hash !== await sha(me.id + "|" + b.old)) return err("현재 비밀번호 불일치");
+    if (String(b.password || "").length < 6) return err("새 비밀번호는 6자 이상");
+    me.hash = await sha(me.id + "|" + b.password);
+    delete me.mustChange;
+    return save({ ok: true });
+  }
+  if (p === "/api/uploads" && m === "POST") {
+    const b = await body();
+    if ((b.kind === "release" || b.kind === "ad") && !admin) return err("관리자 권한 필요", 403);
+    if (b.size > 200 * 1048576) return err("시험판은 파일당 200MB 까지", 413);
+    const id = newId();
+    await put("up:" + id, { meta: b, by: me.id, parts: [], received: 0 });
+    return json({ id, received: 0 });
+  }
+  if (x = /^\/api\/uploads\/([a-f0-9]{8})$/.exec(p)) {
+    const u = await get("up:" + x[1]);
+    if (!u || u.by !== me.id) return err("not found", 404);
+    if (m === "GET") return json({ received: u.received, done: false });
+    const chunk = await req.blob();
+    u.parts.push(chunk);
+    u.received += chunk.size;
+    if (u.received < u.meta.size) {
+      await put("up:" + x[1], u);
+      return json({ received: u.received, done: false });
+    }
+    const b = u.meta, file = new Blob(u.parts);
+    await del("up:" + x[1]);
+    if (b.kind === "release") {
+      if (!b.version) return err("버전을 넣어 주세요 (시험판은 파일 안의 값을 읽지 않음)");
+      D.releases.push({ id: newId(), product: b.product || "", version: b.version, notes: b.notes || "", created: now(), active: false, size: file.size, sha256: await sha(await file.arrayBuffer()) });
+    } else {
+      const a = { id: newId(), name: String(b.name || "광고").slice(0, 80), status: "ready", created: now(), srcW: b.w || 1280, srcH: b.h || 800, srcDur: b.dur || 10, duration: b.dur || 10, size: file.size, proxy: true, thumb: !!b.thumb, fit: (b.h || 800) > (b.w || 1280) ? "fill" : "fit", edit: { start: 0, end: 0, volume: 1, fit: "auto", rotate: 0 } };
+      await put("file:" + a.id, file.slice(0, file.size, "video/mp4"));
+      if (b.thumb) a.thumbData = b.thumb;
+      if (mine2) a.ownerStoreId = mine2.id;
+      D.ads.push(a);
+    }
+    return save({ received: u.received, done: true });
+  }
+  if (mine2 && (x = /^\/api\/my\/ads\/([a-f0-9]{8})$/.exec(p)) && m === "DELETE") {
+    const a = by(D.ads, x[1]);
+    if (!a || a.ownerStoreId !== mine2.id) return err("not found", 404);
+    if (mine2.ads.includes(a.id)) return err("송출 중인 광고는 삭제 불가(편성 제외 승인 후 삭제)", 409);
+    D.ads = D.ads.filter((v) => v !== a);
+    if (mine2.request) mine2.request.ads = mine2.request.ads.filter((i) => i !== a.id);
+    await del("file:" + a.id);
+    return save({ ok: true });
+  }
+  if (mine2 && p === "/api/my/request") {
+    const b = await body(), pool = new Set(poolIds(mine2));
+    mine2.request = { ads: [...new Set(b.ads || [])].filter((id) => pool.has(id)), status: "pending", reason: "", at: now(), by: me.id };
+    return save(mine2.request);
+  }
+  if (!admin) return err("관리자 권한 필요", 403);
+  if (x = /^\/api\/requests\/(default|[a-f0-9]{8})$/.exec(p)) {
+    const s = by(D.stores, x[1]), b = await body();
+    if (!s || !s.request || s.request.status !== "pending") return err("대기 중인 요청이 없습니다", 404);
+    if (b.approve) {
+      s.ads = s.request.ads.slice();
+      s.request.status = "approved";
+    } else {
+      s.request.status = "rejected";
+      s.request.reason = String(b.reason || "");
+    }
+    return save(s.request);
+  }
+  if (x = /^\/api\/stores\/(default|[a-f0-9]{8})\/code$/.exec(p)) {
+    const s = by(D.stores, x[1]);
+    return json({ store: s.code, code: String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, "0"), minutes: 10 });
+  }
+  if (p === "/api/stores" && m === "POST") {
+    const b = await body(), s = { id: newId(), name: String(b.name || "새 매장"), code: "S" + String(D.stores.length + 1).padStart(3, "0"), ads: [], offered: [] };
+    D.stores.push(s);
+    return save(s);
+  }
+  if (x = /^\/api\/stores\/(default|[a-f0-9]{8})$/.exec(p)) {
+    const s = by(D.stores, x[1]);
+    if (!s) return err("not found", 404);
+    if (m === "PUT") {
+      const b = await body();
+      if (b.name) s.name = b.name;
+      if (b.ads) {
+        s.ads = [...new Set(b.ads)].filter((id) => by(D.ads, id));
+        s.offered = [.../* @__PURE__ */ new Set([...s.offered, ...s.ads])];
+      }
+      return save(s);
+    }
+    if (s.id === "default") return err("기본 매장은 지울 수 없습니다", 409);
+    D.devices.forEach((d) => {
+      if (d.storeId === s.id) d.storeId = "default";
+    });
+    D.users = D.users.filter((u) => u.storeId !== s.id);
+    D.stores = D.stores.filter((v) => v !== s);
+    return save({ ok: true });
+  }
+  if (x = /^\/api\/ads\/([a-f0-9]{8})(\/edit)?$/.exec(p)) {
+    const a = by(D.ads, x[1]);
+    if (!a) return err("not found", 404);
+    if (x[2]) {
+      a.edit = await body();
+      a.fit = a.edit.fit === "auto" ? a.srcH > a.srcW ? "fill" : "fit" : a.edit.fit;
+      a.duration = Math.round(((a.edit.end || a.srcDur) - a.edit.start) * 10) / 10;
+      return save(a);
+    }
+    if (m === "PATCH") {
+      const b = await body();
+      if (b.name) a.name = b.name;
+      return save(a);
+    }
+    D.ads = D.ads.filter((v) => v !== a);
+    D.stores.forEach((s) => {
+      s.ads = s.ads.filter((i) => i !== a.id);
+      s.offered = s.offered.filter((i) => i !== a.id);
+    });
+    await del("file:" + a.id);
+    return save({ ok: true });
+  }
+  if (x = /^\/api\/devices\/([\w.:-]+)$/.exec(p)) {
+    const d = by(D.devices, decodeURIComponent(x[1]));
+    if (!d) return err("not found", 404);
+    if (m === "DELETE") {
+      D.devices = D.devices.filter((v) => v !== d);
+      return save({ ok: true });
+    }
+    const b = await body();
+    if ("name" in b) d.name = b.name;
+    if (b.storeId) d.storeId = b.storeId;
+    return save(d);
+  }
+  if (p === "/api/users" && m === "POST") {
+    const b = await body();
+    if (!/^[\w.-]{2,32}$/.test(b.id || "")) return err("아이디는 영문·숫자 2~32자");
+    if (by(D.users, b.id)) return err("이미 있는 아이디입니다", 409);
+    if ((b.password || "").length < 6) return err("비밀번호는 6자 이상");
+    D.users.push(await mkUser(b.id, b.password, b.role === "admin" ? "admin" : "store", b.role === "admin" ? void 0 : b.storeId, b.name || "", true));
+    return save({ ok: true });
+  }
+  if (x = /^\/api\/users\/([\w.-]+)$/.exec(p)) {
+    const u = by(D.users, x[1]);
+    if (!u) return err("not found", 404);
+    if (m === "DELETE") {
+      if (u === me) return err("지금 로그인한 계정은 지울 수 없습니다", 409);
+      D.users = D.users.filter((v) => v !== u);
+      return save({ ok: true });
+    }
+    const b = await body();
+    if (b.storeId) u.storeId = b.storeId;
+    if (b.password) {
+      if (b.password.length < 6) return err("비밀번호는 6자 이상");
+      u.hash = await sha(u.id + "|" + b.password);
+      if (u !== me) u.mustChange = true;
+    }
+    return save(pub(u));
+  }
+  if (x = /^\/api\/releases\/([a-f0-9]{8})$/.exec(p)) {
+    const r = by(D.releases, x[1]);
+    if (!r) return err("not found", 404);
+    if (m === "DELETE") {
+      D.releases = D.releases.filter((v) => v !== r);
+      return save({ ok: true });
+    }
+    const b = await body();
+    if (b.active) D.releases.forEach((v) => {
+      if (v.product === r.product) v.active = false;
+    });
+    r.active = !!b.active;
+    return save(r);
+  }
+  if (p === "/api/reports") return json(D.reports);
+  if (p === "/api/control/devices") return json({ role: me.role, devices: D.devices.map((d) => ({
+    id: d.id,
+    name: d.name,
+    store: (by(D.stores, d.storeId) || D.stores[0]).name,
+    version: d.version,
+    online: true,
+    linked: true,
+    state: { playing: d.playing, adId: d.adId, volume: d.volume },
+    ads: ready((by(D.stores, d.storeId) || D.stores[0]).ads).map((a) => ({ id: a.id, name: a.name }))
+  })) });
+  if (x = /^\/api\/control\/devices\/([\w.:-]+)\/command$/.exec(p)) {
+    const d = by(D.devices, decodeURIComponent(x[1])), b = await body();
+    if (!d) return err("not found", 404);
+    const ads2 = ready((by(D.stores, d.storeId) || D.stores[0]).ads), arg = b.args || {};
+    let note = "";
+    if (b.name === "play") {
+      if (!ads2.some((a) => a.id === arg.adId)) return err("이 매장에 편성된 광고가 아닙니다");
+      d.playing = true;
+      d.adId = arg.adId;
+    } else if (b.name === "play_all") {
+      if (!ads2.length) return err("편성 광고 없음");
+      d.playing = true;
+      d.adId = null;
+    } else if (b.name === "stop") d.playing = false;
+    else if (b.name === "volume") d.volume = Math.min(100, Math.max(0, arg.level | 0));
+    else if (b.name === "upgrade") {
+      const r = D.releases.find((v) => v.active);
+      if (!r || r.version === d.version) return err("배포 중인 새 버전이 없습니다");
+      d.version = r.version;
+      d.playing = false;
+      note = r.version;
+    } else if (b.name === "reboot") d.playing = false;
+    else if (b.name !== "sync_ads") return err("허용되지 않은 명령");
+    d.lastSeen = now();
+    const id = newId() + newId();
+    D.commands = { [id]: { status: "done" } };
+    log("control", { device: d.id, result: "ok", command: b.name, by: me.id, version: note || void 0 });
+    return save({ id, status: "sent" });
+  }
+  if (x = /^\/api\/control\/commands\/([a-f0-9]{16})$/.exec(p)) return json(D.commands[x[1]] || { status: "expired" });
+  return err("시험판에서 지원하지 않는 기능", 404);
 }
-// api()·putChunk() 를 바꿔 끼워, 서버 대신 이 페이지 안에서 처리한다
-let chain=Promise.resolve();
-function call(method,url,body){
-  const run=async()=>{const req={method,json:async()=>body||{},blob:async()=>body};
-    const r=await mock(req,url.split('?')[0]),j=await r.json();
-    if(url.startsWith('/api/state')&&r.ok)for(const a of j.ads.concat(j.pool||[]))if(!a.sample&&!URLS[a.id]){const f=await get('file:'+a.id);if(f)URLS[a.id]=URL.createObjectURL(f)}
-    return {status:r.status,j}};
-  const p=chain.then(run);chain=p.catch(()=>{});return p}
-api=async(method,url,body)=>{const {status,j}=await call(method,url,body);
-  if(status===401&&url!=='/api/login'){showLogin();throw new Error('login')}
-  if(status>=400)throw new Error(j.error||status);return j};
-putChunk=async(id,at,blob,onp)=>{const {status,j}=await call('PUT','/api/uploads/'+id,blob);
-  if(status!==200)throw Object.assign(new Error(j.error),{status});onp(blob.size);return j};
-// ---------- 시험판 전용 (실서버에는 넣지 않는 부분) ----------
-const thumbSrc=a=>a.sample?`thumb${a.sample}.jpg`:(a.thumbData||'');
-const videoSrc=a=>a.sample?`sample${a.sample}.mp4`:(URLS[a.id]||'');
-const probe=f=>new Promise(ok=>{const v=document.createElement('video'),url=URL.createObjectURL(f);v.muted=true;v.playsInline=true;v.preload='auto';
-  const end=o=>{URL.revokeObjectURL(url);ok(o)};setTimeout(()=>end({}),4000);v.onerror=()=>end({});
-  v.onloadeddata=()=>{v.currentTime=Math.min(1,v.duration/2)};
-  v.onseeked=()=>{const c=document.createElement('canvas');c.width=160;c.height=100;c.getContext('2d').drawImage(v,0,0,160,100);end({w:v.videoWidth,h:v.videoHeight,dur:Math.round(v.duration*10)/10,thumb:c.toDataURL('image/jpeg',.8)})};v.src=url});
-const upload0=upload; upload=async(kind,meta,file)=>upload0(kind,kind==='release'?meta:{...meta,...await probe(file)},file);
-document.addEventListener('click',e=>{const a=e.target.closest('a[download],#dl');if(a){e.preventDefault();alert('시험판에서는 파일 다운로드를 지원하지 않습니다')}});
-// 첫 화면: 역할 아이콘 선택 → 그 역할로 로그인
-let want='';
-const ROLE={admin:'전체 관리자',store:'가게 관리자'};
-function showPick(){heroStop();want='';$('#app').hidden=true;$('#login').hidden=true;$('#pick').hidden=false}
-// 초기 화면 위쪽: 회사 로고. 누르면 광고가 돌아가고, 다시 누르면 로고로 돌아온다
-const heroStop=()=>{const [img,v]=[$('#hero img'),$('#hero video')];v.pause();v.hidden=true;img.hidden=false;$('#hero span').hidden=false};
-$('#hero').onclick=async()=>{const v=$('#hero video');if(!v.hidden)return heroStop();
-  const l=await api('GET','/api/demo/playlist');$('#hero img').hidden=true;$('#hero span').hidden=true;v.hidden=false;rotate(v,l)};
-
-showLogin=()=>showPick();
-const enter=async role=>{want=role;await api('POST','/api/demo/enter',{role});tab='';await start();$('#pick').hidden=true;heroStop()};
-document.querySelectorAll('.rolebtn').forEach(b=>b.onclick=()=>enter(b.dataset.role).catch(x=>alert(x.message)));
-$('#pwbtn').hidden=true;$('#out').textContent='처음 화면';
-$('#out').onclick=async()=>{await api('POST','/api/logout').catch(()=>{});S=null;tab='';$('#modal').innerHTML='';showPick()};
-async function demoBoot(){
+let chain = Promise.resolve();
+function call(method, url, body) {
+  const run = async () => {
+    const req = { method, json: async () => body || {}, blob: async () => body };
+    const r = await mock(req, url.split("?")[0]), j = await r.json();
+    if (url.startsWith("/api/state") && r.ok) {
+      for (const a of j.ads.concat(j.pool || [])) if (!a.sample && !URLS[a.id]) {
+        const f = await get("file:" + a.id);
+        if (f) URLS[a.id] = URL.createObjectURL(f);
+      }
+    }
+    return { status: r.status, j };
+  };
+  const p = chain.then(run);
+  chain = p.catch(() => {
+  });
+  return p;
+}
+api = async (method, url, body) => {
+  const { status: status2, j } = await call(method, url, body);
+  if (status2 === 401 && url !== "/api/login") {
+    showLogin();
+    throw new Error("login");
+  }
+  if (status2 >= 400) throw new Error(j.error || status2);
+  return j;
+};
+putChunk = async (id, at, blob, onp) => {
+  const { status: status2, j } = await call("PUT", "/api/uploads/" + id, blob);
+  if (status2 !== 200) throw Object.assign(new Error(j.error), { status: status2 });
+  onp(blob.size);
+  return j;
+};
+const thumbSrc = (a) => a.sample ? `thumb${a.sample}.jpg` : a.thumbData || "";
+const videoSrc = (a) => a.sample ? `sample${a.sample}.mp4` : URLS[a.id] || "";
+const probe = (f) => new Promise((ok) => {
+  const v = document.createElement("video"), url = URL.createObjectURL(f);
+  v.muted = true;
+  v.playsInline = true;
+  v.preload = "auto";
+  const end = (o) => {
+    URL.revokeObjectURL(url);
+    ok(o);
+  };
+  setTimeout(() => end({}), 4e3);
+  v.onerror = () => end({});
+  v.onloadeddata = () => {
+    v.currentTime = Math.min(1, v.duration / 2);
+  };
+  v.onseeked = () => {
+    const c = document.createElement("canvas");
+    c.width = 160;
+    c.height = 100;
+    c.getContext("2d").drawImage(v, 0, 0, 160, 100);
+    end({ w: v.videoWidth, h: v.videoHeight, dur: Math.round(v.duration * 10) / 10, thumb: c.toDataURL("image/jpeg", 0.8) });
+  };
+  v.src = url;
+});
+const upload0 = upload;
+upload = async (kind, meta, file) => upload0(kind, kind === "release" ? meta : __spreadValues(__spreadValues({}, meta), await probe(file)), file);
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("a[download],#dl");
+  if (a) {
+    e.preventDefault();
+    alert("시험판에서는 파일 다운로드를 지원하지 않습니다");
+  }
+});
+let want = "";
+const ROLE = { admin: "전체 관리자", store: "가게 관리자" };
+function showPick() {
+  heroStop();
+  want = "";
+  $("#app").hidden = true;
+  $("#login").hidden = true;
+  $("#pick").hidden = false;
+}
+const heroStop = () => {
+  const [img, v] = [$("#hero img"), $("#hero video")];
+  v.pause();
+  v.hidden = true;
+  img.hidden = false;
+  $("#hero span").hidden = false;
+};
+$("#hero").onclick = async () => {
+  const v = $("#hero video");
+  if (!v.hidden) return heroStop();
+  const l = await api("GET", "/api/demo/playlist");
+  $("#hero img").hidden = true;
+  $("#hero span").hidden = true;
+  v.hidden = false;
+  rotate(v, l);
+};
+showLogin = () => showPick();
+const enter = async (role) => {
+  want = role;
+  await api("POST", "/api/demo/enter", { role });
+  tab = "";
+  await start();
+  $("#pick").hidden = true;
+  heroStop();
+};
+document.querySelectorAll(".rolebtn").forEach((b) => b.onclick = () => {
+  b.style.opacity = 0.5;
+  enter(b.dataset.role).catch((x) => {
+    window.onerror(x.message || String(x));
+  }).then(() => {
+    b.style.opacity = "";
+  });
+});
+$("#pwbtn").hidden = true;
+$("#out").textContent = "처음 화면";
+$("#out").onclick = async () => {
+  await api("POST", "/api/logout").catch(() => {
+  });
+  S = null;
+  tab = "";
+  $("#modal").innerHTML = "";
+  showPick();
+};
+async function demoBoot() {
   showPick();
 }
 demoBoot();
