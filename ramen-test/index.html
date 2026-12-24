@@ -959,7 +959,7 @@ async function remote() {
 const mem = /* @__PURE__ */ new Map(), URLS = {};
 const idb = new Promise((ok) => {
   try {
-    const r = indexedDB.open("ramen-test2", 1);
+    const r = indexedDB.open("ramen-test3", 1);
     r.onupgradeneeded = () => r.result.createObjectStore("kv");
     r.onsuccess = () => ok(r.result);
     r.onerror = r.onblocked = () => ok(null);
@@ -1032,7 +1032,7 @@ async function mock(req, p) {
   };
   const by = (l, id) => l.find((x2) => x2.id === id);
   if (!D.users.length) {
-    D.users = [await mkUser("admin", "automo1234", "admin", void 0, "", false), await mkUser("gangnam", "store1234", "store", "aaaaaaaa", "강남점", false)];
+    D.users = [await mkUser("admin", "123456", "admin", void 0, "", false), await mkUser("store1", "000000", "store", "aaaaaaaa", "강남점", false)];
     await put("db", D);
   }
   if (p === "/api/demo/playlist") {
@@ -1394,7 +1394,7 @@ document.querySelectorAll(".rolebtn").forEach((b) => b.onclick = () => {
   $("#lid").value = "";
   $("#lpw").value = "";
   $("#lerr").textContent = "";
-  $("#lfirst").textContent = want === "admin" ? "시험용 초기 계정: admin / automo1234" : "시험용 초기 계정: gangnam / store1234 (추가한 계정도 사용)";
+  $("#lfirst").textContent = want === "admin" ? "시험용 초기 계정: admin / 123456" : "시험용 초기 계정: store1 / 000000 (추가한 계정도 사용)";
   $("#lfirst").hidden = false;
   showLogin();
 });
