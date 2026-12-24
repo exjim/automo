@@ -146,7 +146,7 @@ img.thumb[data-v]{cursor:pointer}
 
 <div class="demobar" style="background:#fbf1e2;color:#8a5a12;text-align:center;font-size:12px;padding:5px">시험판: 실제 서버·장비에 연결되지 않으며 자료는 이 기기에만 저장됩니다</div>
 <div class="loginwrap" id="pick"><div style="width:min(420px,100%);text-align:center">
-<video id="hero" src="sample1.mp4" poster="thumb1.jpg" autoplay muted playsinline style="width:100%;aspect-ratio:16/10;object-fit:cover;background:#000;border-radius:var(--radius-lg);box-shadow:var(--shadow);margin-bottom:14px"></video>
+<img id="hero" src="logo.svg" alt="AUTOMO" style="width:100%;aspect-ratio:16/10;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:var(--radius-lg);box-shadow:var(--shadow);margin-bottom:14px">
   <div class="roles">
     <button type="button" class="rolebtn" data-role="admin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.3 7.8-8 9-4.700-1.200-8-4.500-8-9V6z"/><path d="M8.500 12l2.500 2.500 4.500-4.500"/></svg><b>전체 관리자</b></button>
     <button type="button" class="rolebtn" data-role="store"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v10h16V10M3 10l2-6h14l2 6a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0zM10 20v-5h4v5"/></svg><b>가게 관리자</b></button>
@@ -762,9 +762,8 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[download],#dl'
 // 첫 화면: 역할 아이콘 선택 → 그 역할로 로그인
 let want='';
 const ROLE={admin:'전체 관리자',store:'가게 관리자'};
-function showPick(){want='';$('#app').hidden=true;$('#login').hidden=true;$('#pick').hidden=false;$('#hero').play().catch(()=>{})}
-// 초기 화면 광고: 예시 영상 3개를 차례로 재생
-let heroN=1;$('#hero').onended=()=>{heroN=heroN%3+1;$('#hero').src=`sample${heroN}.mp4`;$('#hero').play().catch(()=>{})};
+function showPick(){want='';$('#app').hidden=true;$('#login').hidden=true;$('#pick').hidden=false}
+// 초기 화면 위쪽: 지금은 회사 로고(logo.svg), 이후 동영상·화면으로 교체 예정
 showLogin=()=>showPick();
 const enter=async role=>{want=role;await api('POST','/api/demo/enter',{role});tab='';await start();$('#pick').hidden=true};
 document.querySelectorAll('.rolebtn').forEach(b=>b.onclick=()=>enter(b.dataset.role).catch(x=>alert(x.message)));

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-label="AUTOMO">
+  <rect width="640" height="400" fill="#fff"/>
+  <rect x="88" y="156" width="88" height="88" rx="20" fill="#1a56db"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(-24,0)">
+    <path d="M135 222 L156 177 L177 222 M143 207 H169" stroke="#fff" stroke-width="10"/>
+    <g stroke="#16181d" stroke-width="12">
+      <path d="M226 228 L245 172 L264 228 M233 211 H257"/>
+      <path d="M286 172 V209 Q286 228 305 228 Q324 228 324 209 V172"/>
+      <path d="M344 172 H386 M365 172 V228"/>
+      <ellipse cx="427" cy="200" rx="22" ry="28"/>
+      <path d="M469 228 V172 L491 207 L513 172 V228"/>
+      <ellipse cx="555" cy="200" rx="22" ry="28"/>
+    </g>
+  </g>
+</svg>
