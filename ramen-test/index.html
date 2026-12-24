@@ -140,13 +140,13 @@ img.thumb[data-v]{cursor:pointer}
 .trim .head{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
 .note{background:var(--accent-tint);border:1px solid var(--accent-line);border-radius:var(--radius-sm);padding:10px 12px;color:var(--ink-2)}
 @media(max-width:820px){.appbar-inner{flex-wrap:wrap;height:auto;padding:8px 12px 6px}.brand{border:0}.who{margin-left:auto;gap:6px}.nav{order:3;flex:1 0 100%}}
-#pick:not([hidden])~* .demobar,body:has(#pick:not([hidden])) .demobar{display:none}.roles{display:grid;grid-template-columns:1fr 1fr;gap:14px}.rolebtn{display:flex;flex-direction:column;align-items:center;gap:10px;padding:34px 8px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);box-shadow:var(--shadow);cursor:pointer;font:inherit;color:var(--ink)}.rolebtn svg{width:96px;height:96px;fill:none;stroke:var(--accent);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.rolebtn b{font-size:var(--fs-lead)}.rolebtn span{font-size:var(--fs-cap);color:var(--muted)}.rolebtn:active,.rolebtn:hover{border-color:var(--accent)}
-</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#e8590c"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="라면 관리"><link rel="apple-touch-icon" href="icon-180.png">
+#pick:not([hidden])~* .demobar,body:has(#pick:not([hidden])) .demobar{display:none}#hero{position:relative;aspect-ratio:16/10;background:#fff;border:1px solid var(--line);border-radius:var(--radius-lg);box-shadow:var(--shadow);margin-bottom:14px;overflow:hidden;cursor:pointer}#hero img,#hero video{width:100%;height:100%;object-fit:contain;display:block}#hero video{background:#000}#hero [hidden]{display:none}#hero span,.screen .peek{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;padding:4px 10px;border-radius:999px;pointer-events:none;z-index:2}.screen.tap{cursor:pointer}.roles{display:grid;grid-template-columns:1fr 1fr;gap:14px}.rolebtn{display:flex;flex-direction:column;align-items:center;gap:10px;padding:34px 8px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);box-shadow:var(--shadow);cursor:pointer;font:inherit;color:var(--ink)}.rolebtn svg{width:96px;height:96px;fill:none;stroke:var(--accent);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.rolebtn b{font-size:var(--fs-lead)}.rolebtn span{font-size:var(--fs-cap);color:var(--muted)}.rolebtn:active,.rolebtn:hover{border-color:var(--accent)}
+</style><meta property="og:title" content="AUTOMO 라면조리기 관리"><meta property="og:image" content="https://exjim.github.io/automo/ramen-test/icon-512.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#e8590c"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="AUTOMO"><link rel="apple-touch-icon" href="icon-180.png">
 </head><body>
 
 <div class="demobar" style="background:#fbf1e2;color:#8a5a12;text-align:center;font-size:12px;padding:5px">시험판: 실제 서버·장비에 연결되지 않으며 자료는 이 기기에만 저장됩니다</div>
 <div class="loginwrap" id="pick"><div style="width:min(420px,100%);text-align:center">
-<img id="hero" src="logo.svg" alt="AUTOMO" style="width:100%;aspect-ratio:16/10;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:var(--radius-lg);box-shadow:var(--shadow);margin-bottom:14px">
+<div id="hero" role="button" tabindex="0" aria-label="광고 보기"><img src="logo.svg" alt="AUTOMO"><video muted playsinline hidden></video><span>▶ 광고 보기</span></div>
   <div class="roles">
     <button type="button" class="rolebtn" data-role="admin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.3 7.8-8 9-4.700-1.200-8-4.500-8-9V6z"/><path d="M8.500 12l2.500 2.500 4.500-4.500"/></svg><b>전체 관리자</b></button>
     <button type="button" class="rolebtn" data-role="store"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v10h16V10M3 10l2-6h14l2 6a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0zM10 20v-5h4v5"/></svg><b>가게 관리자</b></button>
@@ -580,6 +580,8 @@ async function reports(){
 
 // ---------- 원격 실행 (관리자) : 서버의 /api/control/* 사용 ----------
 let rdev='';
+// 광고 목록을 차례로 반복 재생
+function rotate(v,list,label){let i=0;const go=()=>{const a=list[i%list.length];v.src=videoSrc(a);if(label)label.textContent=a.name;v.play().catch(()=>{})};v.onended=()=>{i++;go()};go()}
 async function remote(){
   const {devices:list}=await api('GET','/api/control/devices');if(tab!=='remote')return;
   const d=list.find(x=>x.id===rdev)||list[0];
@@ -591,7 +593,7 @@ async function remote(){
   <p class="sub">장비 선택 후 광고 재생·정지·음량·업그레이드 실행 · 가열·조리는 원격으로 실행하지 않음</p>
   <div class="row" style="margin-bottom:14px"><div class="seg">${list.map(x=>`<button class="btn sm ${x.id===d.id?'on':''}" data-d="${esc(x.id)}">${esc(x.name||x.id)}</button>`).join('')}</div></div>
   <div class="panel"><div class="panel-h"><h3>${esc(d.name||d.id)} <span class="cap muted">${esc(d.store)} · 버전 ${esc(d.version||'-')}</span></h3><span class="badge ${d.online?'done':'gray'}">${d.online?'온라인':'오프라인'}</span></div>
-  <div class="panel-b"><div class="screen" style="max-width:520px">${cur?`<video id="rv0" src="${videoSrc(ad(cur.id))}" autoplay loop muted playsinline></video><span class="tag">${esc(cur.name)}</span>`:'<span class="tag">대기 화면</span>'}</div>
+  <div class="panel-b"><div class="screen tap" id="rscr" style="max-width:520px">${cur?`<span class="tag">${esc(cur.name)}</span>`:'<span class="tag">대기 화면</span><span class="peek">▶ 눌러서 광고 미리보기</span>'}</div>
    <div class="row" style="margin-top:12px"><select class="inp" id="rsel" ${off}>${d.ads.map(a=>`<option value="${a.id}" ${a.id===s.adId?'selected':''}>${esc(a.name)}</option>`).join('')}</select>
     <button class="btn solid" data-c="play" ${d.ads.length?off:'disabled'}>▶ 재생</button><button class="btn" data-c="play_all" ${off}>전체 순환</button><button class="btn" data-c="stop" ${off}>■ 정지</button></div>
    <div class="field" style="margin-top:12px"><label>음량 ${s.volume??50}</label><input type="range" id="rvol" min="0" max="100" value="${s.volume??50}" ${off}></div>
@@ -599,6 +601,13 @@ async function remote(){
   const send=async(name,args)=>{try{const c=await api('POST',`/api/control/devices/${encodeURIComponent(d.id)}/command`,{name,args});
       let r={status:'sent'};for(let n=0;n<60&&(r.status==='sent'||r.status==='queued');n++){r=await api('GET','/api/control/commands/'+c.id);if(r.status!=='done')await sleep(1000)}
       await load();await remote();const m=$('#rmsg');if(m)m.textContent=r.status==='done'?'실행 완료':'실행 실패: '+(r.error||r.status)}catch(x){if(x.message!=='login')alert(x.message)}};
+  // 장비에 명령을 보내지 않고 이 화면에서만 광고를 돌려 본다
+  const list2=d.ads.map(a=>ad(a.id)).filter(Boolean);
+  const show=l=>{const box=$('#rscr');if(!l.length)return;let v=box.querySelector('video');
+    if(v){v.remove();box.querySelector('.peek')?.removeAttribute('hidden');return}
+    v=document.createElement('video');v.muted=v.playsInline=true;box.prepend(v);box.querySelector('.peek')?.setAttribute('hidden','');rotate(v,l,box.querySelector('.tag'))};
+  $('#rscr').onclick=()=>show(list2);
+  if(s.playing)show(s.adId?list2.filter(a=>a.id===s.adId):list2);
   on('[data-d]','onclick',el=>{rdev=el.dataset.d;remote()});
   on('[data-c]','onclick',el=>{const c=el.dataset.c;if((c==='upgrade'||c==='reboot')&&!confirm('실행하시겠습니까? 장비가 다시 켜질 수 있습니다.'))return;send(c,c==='play'?{adId:$('#rsel').value}:{})});
   $('#rvol').onchange=e=>send('volume',{level:+e.target.value});
@@ -639,6 +648,10 @@ async function mock(req,p){
   if(p==='/api/demo/enter'){const role=(await body()).role==='admin'?'admin':'store';let u=D.users.find(v=>v.role===role&&!v.mustChange)||D.users.find(v=>v.role===role);
     if(!u){u=await mkUser(role==='admin'?'admin':'vendor',newId()+newId(),role,role==='store'?'aaaaaaaa':undefined,'',false);D.users.push(u)}
     delete u.mustChange;D.session=u.id;return save(pub(u))}
+  // 초기 화면에서 보여줄 광고: 가게에 편성(승인)된 것
+  if(p==='/api/demo/playlist'){const ids=[...new Set(D.stores.flatMap(s=>s.ads))],list=ids.map(id=>by(D.ads,id)).filter(a=>a&&a.status==='ready');
+    for(const a of list)if(!a.sample&&!URLS[a.id]){const f=await get('file:'+a.id);if(f)URLS[a.id]=URL.createObjectURL(f)}
+    return json(list.length?list:fresh().ads)}
   if(p==='/api/demo/reset'){mem.clear();await tx('readwrite',s=>s.clear());return json({ok:true})}
   if(p==='/api/login'){const b=await body(),u=by(D.users,String(b.id||'').trim());
     if(!u||u.hash!==await sha(u.id+'|'+b.password))return err('아이디 또는 비밀번호가 맞지 않습니다',401);
@@ -762,10 +775,14 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[download],#dl'
 // 첫 화면: 역할 아이콘 선택 → 그 역할로 로그인
 let want='';
 const ROLE={admin:'전체 관리자',store:'가게 관리자'};
-function showPick(){want='';$('#app').hidden=true;$('#login').hidden=true;$('#pick').hidden=false}
-// 초기 화면 위쪽: 지금은 회사 로고(logo.svg), 이후 동영상·화면으로 교체 예정
+function showPick(){heroStop();want='';$('#app').hidden=true;$('#login').hidden=true;$('#pick').hidden=false}
+// 초기 화면 위쪽: 회사 로고. 누르면 광고가 돌아가고, 다시 누르면 로고로 돌아온다
+const heroStop=()=>{const [img,v]=[$('#hero img'),$('#hero video')];v.pause();v.hidden=true;img.hidden=false;$('#hero span').hidden=false};
+$('#hero').onclick=async()=>{const v=$('#hero video');if(!v.hidden)return heroStop();
+  const l=await api('GET','/api/demo/playlist');$('#hero img').hidden=true;$('#hero span').hidden=true;v.hidden=false;rotate(v,l)};
+
 showLogin=()=>showPick();
-const enter=async role=>{want=role;await api('POST','/api/demo/enter',{role});tab='';await start();$('#pick').hidden=true};
+const enter=async role=>{want=role;await api('POST','/api/demo/enter',{role});tab='';await start();$('#pick').hidden=true;heroStop()};
 document.querySelectorAll('.rolebtn').forEach(b=>b.onclick=()=>enter(b.dataset.role).catch(x=>alert(x.message)));
 $('#pwbtn').hidden=true;$('#out').textContent='처음 화면';
 $('#out').onclick=async()=>{await api('POST','/api/logout').catch(()=>{});S=null;tab='';$('#modal').innerHTML='';showPick()};

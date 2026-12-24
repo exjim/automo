@@ -1,6 +1,6 @@
 {
- "name": "AUTOMO 라면조리기 관리 (시험판)",
- "short_name": "라면 관리",
+ "name": "AUTOMO 라면조리기 관리",
+ "short_name": "AUTOMO",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
@@ -10,7 +10,8 @@
   {
    "src": "icon-192.png",
    "sizes": "192x192",
-   "type": "image/png"
+   "type": "image/png",
+   "purpose": "any maskable"
   },
   {
    "src": "icon-512.png",
