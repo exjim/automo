@@ -140,17 +140,16 @@ img.thumb[data-v]{cursor:pointer}
 .trim .head{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
 .note{background:var(--accent-tint);border:1px solid var(--accent-line);border-radius:var(--radius-sm);padding:10px 12px;color:var(--ink-2)}
 @media(max-width:820px){.appbar-inner{flex-wrap:wrap;height:auto;padding:8px 12px 6px}.brand{border:0}.who{margin-left:auto;gap:6px}.nav{order:3;flex:1 0 100%}}
-.roles{display:grid;grid-template-columns:1fr 1fr;gap:14px}.rolebtn{display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 8px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);box-shadow:var(--shadow);cursor:pointer;font:inherit;color:var(--ink)}.rolebtn svg{width:72px;height:72px;fill:none;stroke:var(--accent);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.rolebtn b{font-size:var(--fs-lead)}.rolebtn span{font-size:var(--fs-cap);color:var(--muted)}.rolebtn:active,.rolebtn:hover{border-color:var(--accent)}
+#pick:not([hidden])~* .demobar,body:has(#pick:not([hidden])) .demobar{display:none}.roles{display:grid;grid-template-columns:1fr 1fr;gap:14px}.rolebtn{display:flex;flex-direction:column;align-items:center;gap:10px;padding:34px 8px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);box-shadow:var(--shadow);cursor:pointer;font:inherit;color:var(--ink)}.rolebtn svg{width:96px;height:96px;fill:none;stroke:var(--accent);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.rolebtn b{font-size:var(--fs-lead)}.rolebtn span{font-size:var(--fs-cap);color:var(--muted)}.rolebtn:active,.rolebtn:hover{border-color:var(--accent)}
 </style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#e8590c"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="라면 관리"><link rel="apple-touch-icon" href="icon-180.png">
 </head><body>
 
-<div style="background:#fbf1e2;color:#8a5a12;text-align:center;font-size:12px;padding:5px">시험판: 실제 서버·장비에 연결되지 않으며 자료는 이 기기에만 저장됩니다</div>
+<div class="demobar" style="background:#fbf1e2;color:#8a5a12;text-align:center;font-size:12px;padding:5px">시험판: 실제 서버·장비에 연결되지 않으며 자료는 이 기기에만 저장됩니다</div>
 <div class="loginwrap" id="pick"><div style="width:min(420px,100%);text-align:center">
-  <div class="eyebrow">AUTOMO · RAMEN</div><h1 style="margin:6px 0 16px">라면조리기 광고 관리</h1>
-  <video id="hero" src="sample1.mp4" poster="thumb1.jpg" autoplay muted playsinline style="width:100%;aspect-ratio:16/10;object-fit:cover;background:#000;border-radius:var(--radius-lg);box-shadow:var(--shadow);margin-bottom:14px"></video>
+<video id="hero" src="sample1.mp4" poster="thumb1.jpg" autoplay muted playsinline style="width:100%;aspect-ratio:16/10;object-fit:cover;background:#000;border-radius:var(--radius-lg);box-shadow:var(--shadow);margin-bottom:14px"></video>
   <div class="roles">
-    <button type="button" class="rolebtn" data-role="admin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.3 7.8-8 9-4.700-1.200-8-4.500-8-9V6z"/><path d="M8.500 12l2.500 2.500 4.500-4.500"/></svg><b>전체 관리자</b><span>광고·매장·장비 전체</span></button>
-    <button type="button" class="rolebtn" data-role="store"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v10h16V10M3 10l2-6h14l2 6a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0zM10 20v-5h4v5"/></svg><b>가게 관리자</b><span>우리 가게 광고 편성</span></button>
+    <button type="button" class="rolebtn" data-role="admin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.3 7.8-8 9-4.700-1.200-8-4.500-8-9V6z"/><path d="M8.500 12l2.500 2.500 4.500-4.500"/></svg><b>전체 관리자</b></button>
+    <button type="button" class="rolebtn" data-role="store"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v10h16V10M3 10l2-6h14l2 6a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0zM10 20v-5h4v5"/></svg><b>가게 관리자</b></button>
   </div></div></div>
 <div class="loginwrap" id="login" hidden>
   <form class="logincard" id="lf">
@@ -158,8 +157,8 @@ img.thumb[data-v]{cursor:pointer}
     <h1 id="lrole">로그인</h1>
     <label for="lid">아이디</label><input class="inp" id="lid" autocomplete="username" autocapitalize="none">
     <label for="lpw">비밀번호</label><input class="inp" id="lpw" type="password" autocomplete="current-password">
-    <button class="btn solid" style="width:100%;height:44px;margin-top:20px">로그인</button>
-    <div class="loginerr" id="lerr"></div>
+    <button class="btn solid" style="width:100%;height:44px;margin-top:20px" id="lbtn">로그인</button>
+    <div class="note cap" id="lfirst" hidden style="margin-top:12px">처음 사용: 시험용 비밀번호(6자 이상)를 정해 주세요. 실제 비밀번호는 넣지 마세요.</div><div class="loginerr" id="lerr"></div>
     <button type="button" class="btn" id="back" style="width:100%">← 처음 화면</button>
   </form>
 </div>
@@ -629,11 +628,13 @@ async function mock(req,p){
   const D=await get('db')||fresh(), m=req.method, body=async()=>await req.json().catch(()=>({}));
   const save=async o=>{await put('db',D);return o instanceof Response?o:json(o)};
   const by=(l,id)=>l.find(x=>x.id===id);
-  if(p==='/api/demo/status')return json({ready:D.users.length>0});
-  if(p==='/api/demo/setup'&&m==='POST'){const b=await body();
-    if(D.users.length)return err('이미 설정됨',409);
-    if(!b.a||!b.v||b.a===b.v||(b.ap||'').length<6||(b.vp||'').length<6)return err('아이디는 서로 다르게, 비밀번호는 6자 이상');
-    D.users=[await mkUser(b.a,b.ap,'admin',undefined,'',false),await mkUser(b.v,b.vp,'store','aaaaaaaa','',false)];return save({ok:true})}
+  const has=r=>D.users.some(u=>u.role===r);
+  if(p==='/api/demo/status')return json({admin:has('admin'),store:has('store')});
+  if(p==='/api/demo/setup'&&m==='POST'){const b=await body(),role=b.role==='admin'?'admin':'store';
+    if(has(role))return err('이미 설정됨',409);
+    if(!/^[\w.-]{2,32}$/.test(b.id||'')||by(D.users,b.id))return err('아이디는 영문·숫자 2자 이상(두 계정은 서로 다르게)');
+    if((b.password||'').length<6)return err('비밀번호는 6자 이상');
+    D.users.push(await mkUser(b.id,b.password,role,role==='store'?'aaaaaaaa':undefined,'',false));return save({ok:true})}
   if(p==='/api/demo/reset'){mem.clear();await tx('readwrite',s=>s.clear());return json({ok:true})}
   if(p==='/api/login'){const b=await body(),u=by(D.users,String(b.id||'').trim());
     if(!u||u.hash!==await sha(u.id+'|'+b.password))return err('아이디 또는 비밀번호가 맞지 않습니다',401);
@@ -760,23 +761,19 @@ const ROLE={admin:'전체 관리자',store:'가게 관리자'};
 function showPick(){want='';$('#app').hidden=true;$('#login').hidden=true;$('#pick').hidden=false;$('#hero').play().catch(()=>{})}
 // 초기 화면 광고: 예시 영상 3개를 차례로 재생
 let heroN=1;$('#hero').onended=()=>{heroN=heroN%3+1;$('#hero').src=`sample${heroN}.mp4`;$('#hero').play().catch(()=>{})};
-showLogin=()=>{if(!want)return showPick();$('#app').hidden=true;$('#pick').hidden=true;$('#login').hidden=false;$('#lrole').textContent=ROLE[want]+' 로그인';$('#lid').focus()};
+showLogin=()=>{if(!want)return showPick();$('#app').hidden=true;$('#pick').hidden=true;$('#login').hidden=false;$('#lrole').textContent=ROLE[want]+' 로그인';
+  api('GET','/api/demo/status').then(st=>{first=!st[want];$('#lbtn').textContent=first?'비밀번호 정하고 시작':'로그인';
+    $('#lfirst').hidden=!first;if(first)$('#lid').value=want==='admin'?'admin':'vendor'})};
+let first=false;
 document.querySelectorAll('.rolebtn').forEach(b=>b.onclick=()=>{want=b.dataset.role;$('#lid').value='';$('#lpw').value='';$('#lerr').textContent='';showLogin()});
 $('#back').onclick=showPick;
 $('#out').onclick=async()=>{await api('POST','/api/logout').catch(()=>{});S=null;tab='';$('#modal').innerHTML='';showPick()};
 $('#lf').onsubmit=async e=>{e.preventDefault();$('#lerr').textContent='';
-  try{const u=await api('POST','/api/login',{id:$('#lid').value.trim(),password:$('#lpw').value});$('#lpw').value='';
+  try{if(first)await api('POST','/api/demo/setup',{role:want,id:$('#lid').value.trim(),password:$('#lpw').value});first=false;
+    const u=await api('POST','/api/login',{id:$('#lid').value.trim(),password:$('#lpw').value});$('#lpw').value='';
     if(u.role!==want){await api('POST','/api/logout');$('#lerr').textContent=ROLE[want]+' 계정이 아닙니다';return}
     tab='';await start();$('#pick').hidden=true}catch(x){$('#lerr').textContent=x.message}};
 async function demoBoot(){
-  const st=await api('GET','/api/demo/status');
-  if(!st.ready){
-    $('#modal').innerHTML=`<div class="modal"><form class="sheet" id="sf" style="width:min(420px,100%)"><div class="sheet-h"><h3>시험판 처음 설정</h3></div><div class="panel-b">
-      <div class="note cap field">시험용 계정입니다. 실제로 쓰는 비밀번호는 넣지 마세요.</div>
-      ${[['a','ap','전체 관리자','admin'],['v','vp','가게 관리자 (강남점)','vendor']].map(([i,p,n,d])=>`<div class="field"><label>${n}</label><input class="inp" id="${i}" value="${d}" autocapitalize="none" style="width:100%;margin-bottom:6px"><input class="inp" id="${p}" type="password" placeholder="비밀번호 (6자 이상)" minlength="6" required style="width:100%"></div>`).join('')}
-      <div class="loginerr" id="serr"></div><button class="btn solid" style="width:100%;height:40px">만들기</button></div></form></div>`;
-    $('#sf').onsubmit=async e=>{e.preventDefault();try{await api('POST','/api/demo/setup',{a:$('#a').value.trim(),ap:$('#ap').value,v:$('#v').value.trim(),vp:$('#vp').value});$('#modal').innerHTML='';showPick()}catch(x){$('#serr').textContent=x.message}};
-    return}
   try{S=await api('GET','/api/state');start()}catch{showPick()}
 }
 demoBoot();
