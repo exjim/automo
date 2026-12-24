@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AUTOMO 라면조리기 관리 시험판</title>
+<style>
+:root{--accent:#e8590c;--ink:#12151c;--muted:#6b7280;--line:#e2e6ec;--paper:#f5f6f9}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 -apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+header{background:#fff;border-bottom:1px solid var(--line);padding:10px 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header b{flex:1;font-size:16px}
+.demo{background:#fbf1e2;color:#8a5a12;font-size:12px;text-align:center;padding:5px 10px}
+main{max-width:1000px;margin:0 auto;padding:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;color:var(--ink)}
+h3{margin:0 0 10px;font-size:15px}
+button,input,select{font:inherit;min-height:40px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:0 12px}
+button{font-weight:700;cursor:pointer}button.solid,button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+input[type=range]{width:100%;padding:0;accent-color:var(--accent)}
+input[type=file]{padding:7px;max-width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.item{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding:8px 0}
+.item span:first-child{flex:1;min-width:120px}
+.muted{color:var(--muted);font-size:12px}
+.badge{font-size:12px;font-weight:700;border-radius:99px;padding:2px 9px;background:#fdf0e8;color:var(--accent)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}@media(max-width:760px){.cols{grid-template-columns:1fr}}
+.screen{aspect-ratio:16/10;background:#000;border-radius:10px;border:8px solid #222;overflow:hidden;position:relative;color:#fff;display:grid;place-items:center;text-align:center}
+.screen video,.screen img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
+.slide{position:absolute;inset:0;display:grid;place-content:center;padding:10px;font-size:clamp(18px,4vw,30px);font-weight:800;animation:z 4s infinite alternate}
+@keyframes z{to{transform:scale(1.08)}}
+.over{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.65);font-size:12px;padding:4px 8px;display:flex;justify-content:space-between;gap:8px}
+.bar{width:70%;height:8px;background:#444;border-radius:4px;margin:10px auto}.bar i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}.tabs button{white-space:nowrap}
+.login{max-width:380px;margin:30px auto}.login input{width:100%;margin-top:6px}.login label{display:block;margin-top:12px;font-weight:700;font-size:12px}
+.err{color:#d84a3a;min-height:1.5em}
+</style><meta name="robots" content="noindex"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#e8590c">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="라면 관리"><link rel="apple-touch-icon" href="icon-180.png">
+</head><body>
+<div class="demo">시험판: 실제 서버·장비에는 연결되지 않습니다</div>
+<header><b>AUTOMO 라면조리기 관리</b><span class="badge" id="who" hidden></span><button id="out" hidden>로그아웃</button></header>
+<main id="m"></main>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='automo-ramen-demo-v1';
+const fresh=()=>({acc:null,ver:'1.0.0',seq:4,
+  ads:[{id:1,name:'샘플 1 · 얼큰 라면',text:'얼큰 라면 🍜<br>3분이면 완성',bg:'#c92a2a',ok:true,by:'admin'},
+       {id:2,name:'샘플 2 · 치즈 토핑',text:'치즈 토핑 🧀<br>추가해 보세요',bg:'#e67700',ok:true,by:'admin'},
+       {id:3,name:'샘플 3 · 시원한 음료',text:'시원한 음료 🥤<br>함께 즐기세요',bg:'#1864ab',ok:true,by:'admin'}],
+  order:[1,2,3],releases:[],log:[]});
+let D=fresh();try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.ads)D=s}catch{}
+// 파일로 올린 광고는 이 화면을 닫으면 사라지므로 저장하지 않는다
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({...D,ads:D.ads.filter(a=>!a.url),order:D.order.filter(i=>D.ads.some(a=>a.id===i&&!a.url))}))}catch{}};
+const dev={online:true,busy:false,mode:'stop',cur:null,idx:0,vol:50,up:null,msg:''};
+let me=null,tab='run';
+const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.codePointAt(0),16777619);return String(h>>>0)};
+// 미리보기 화면에서는 브라우저 확인창이 막혀 있어, 버튼을 두 번 눌러 확인한다
+const sure=b=>{if(b.dataset.sure)return true;b.dataset.sure=1;b.textContent='한 번 더 누르기';return false};
+const ad=id=>D.ads.find(a=>a.id===id);
+const isTop=()=>me==='top';
+function log(t){D.log.unshift({at:new Date().toLocaleTimeString('ko-KR'),who:me?D.acc[me].id:'-',t});D.log.length=Math.min(D.log.length,40);save()}
+
+function setup(){
+  $('#m').innerHTML=`<form class="card login" id="f"><h3>처음 설정: 계정 두 개 만들기</h3>
+  <label>최고 관리자 아이디</label><input id="a" value="admin" required autocapitalize="none"><input id="ap" type="password" placeholder="비밀번호 (6자 이상)" minlength="6" required>
+  <label>업체 관리자 아이디</label><input id="b" value="vendor" required autocapitalize="none"><input id="bp" type="password" placeholder="비밀번호 (6자 이상)" minlength="6" required>
+  <p class="muted">시험용입니다. 실제로 쓰는 비밀번호는 넣지 마세요.</p><button class="solid" style="width:100%">만들기</button><div class="err" id="e"></div></form>`;
+  $('#f').onsubmit=e=>{e.preventDefault();const a=$('#a').value.trim(),b=$('#b').value.trim();
+    if(!a||!b||a===b)return $('#e').textContent='두 아이디를 다르게 입력하세요';
+    D.acc={top:{id:a,pw:hash($('#ap').value)},vendor:{id:b,pw:hash($('#bp').value)}};save();draw()};
+}
+function login(){
+  $('#m').innerHTML=`<form class="card login" id="f"><h3>로그인</h3><input id="i" placeholder="아이디" autocapitalize="none"><input id="p" type="password" placeholder="비밀번호">
+  <button class="solid" style="width:100%;margin-top:14px">로그인</button><div class="err" id="e"></div><button type="button" id="rs" style="width:100%">처음부터 다시 설정</button></form>`;
+  $('#f').onsubmit=e=>{e.preventDefault();const r=['top','vendor'].find(k=>D.acc[k].id===$('#i').value.trim()&&D.acc[k].pw===hash($('#p').value));
+    if(!r)return $('#e').textContent='아이디 또는 비밀번호가 맞지 않습니다';me=r;tab=r==='top'?'run':'ads';log('로그인');draw()};
+  $('#rs').onclick=e=>{if(sure(e.target)){try{localStorage.removeItem(KEY)}catch{}D=fresh();draw()}};
+}
+
+function screen(){
+  const el=$('#scr');if(!el)return;
+  const a=ad(dev.cur);let h;
+  if(!dev.online)h='<div>연결 끊김</div>';
+  else if(dev.up!==null)h=`<div style="width:100%">${dev.up<100?'업그레이드 중 '+dev.up+'%':'재부팅 중…'}<div class="bar"><i style="width:${dev.up}%"></i></div></div>`;
+  else if(dev.mode!=='stop'&&a)h=a.url?(a.video?`<video src="${a.url}" autoplay loop muted playsinline></video>`:`<img src="${a.url}" alt="">`):`<div class="slide" style="background:${a.bg}">${a.text}</div>`;
+  else h='<div>대기 화면</div>';
+  const sig=[dev.online,dev.up,dev.mode,dev.cur].join();
+  if(el.dataset.sig!==sig){el.dataset.sig=sig;$('#body').innerHTML=h}
+  const v=$('#body video');if(v){v.volume=dev.vol/100;v.muted=dev.vol===0;v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})}
+  $('#ov').innerHTML=`<span>${dev.busy?'조리 중':dev.mode==='all'?'전체 순환':dev.mode==='one'?'선택 재생':'정지'}</span><span>음량 ${dev.vol} · 버전 ${esc(D.ver)}</span>`;
+  $('#dmsg').textContent=dev.msg;
+}
+function say(t){dev.msg=t;log(t);screen()}
+function exec(cmd,arg){
+  if(!isTop())return;
+  if(!dev.online)return say('실패: 장비가 오프라인입니다');
+  if(dev.up!==null)return say('실패: 업그레이드 중입니다');
+  if(cmd==='play'){if(!D.order.includes(arg))return say('실패: 송출 목록에 없는 광고입니다');Object.assign(dev,{mode:'one',cur:arg});say('재생: '+ad(arg).name)}
+  if(cmd==='all'){if(!D.order.length)return say('실패: 송출 목록이 비었습니다');Object.assign(dev,{mode:'all',idx:0,cur:D.order[0]});say('전체 순환 시작')}
+  if(cmd==='stop'){dev.mode='stop';say('정지')}
+  if(cmd==='reboot'||cmd==='upgrade'){
+    if(dev.busy)return say('거절: 조리 중에는 실행할 수 없습니다');
+    const r=D.releases.find(x=>x.active);
+    if(cmd==='upgrade'&&(!r||r.ver===D.ver))return say('새 버전이 없습니다');
+    dev.mode='stop';dev.up=cmd==='upgrade'?0:100;say(cmd==='upgrade'?'OTA 업그레이드 시작: '+r.ver:'재부팅');
+    const t=setInterval(()=>{if(dev.up<100){dev.up+=10;screen()}else{clearInterval(t);setTimeout(()=>{dev.up=null;if(cmd==='upgrade'){D.ver=r.ver;save()}say(cmd==='upgrade'?'업그레이드 완료: '+D.ver:'재부팅 완료');if(tab==='ota')panel()},1200)}},400);
+  }
+}
+setInterval(()=>{if(dev.mode==='all'&&dev.online&&dev.up===null&&D.order.length){dev.idx=(dev.idx+1)%D.order.length;dev.cur=D.order[dev.idx];screen()}},4000);
+
+const TABS={top:[['run','실행'],['ads','광고 관리'],['ota','OTA 업그레이드'],['log','기록']],vendor:[['ads','내 광고'],['state','장비 상태']]};
+function app(){
+  $('#m').innerHTML=`<div class="tabs">${TABS[me].map(([k,n])=>`<button class="${k===tab?'on':''}" data-t="${k}">${n}</button>`).join('')}</div>
+  <div class="cols"><div><div class="card"><h3>가상 장비 화면</h3><div class="screen" id="scr"><div id="body" style="display:contents"></div><div class="over" id="ov"></div></div><div class="muted" id="dmsg" style="margin-top:6px"></div>
+  <div class="row"><label><input type="checkbox" id="on" ${dev.online?'checked':''}> 온라인</label><label><input type="checkbox" id="bz" ${dev.busy?'checked':''}> 조리 중</label></div></div></div><div id="p"></div></div>`;
+  document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;draw()});
+  $('#on').onchange=e=>{dev.online=e.target.checked;screen()};
+  $('#bz').onchange=e=>{dev.busy=e.target.checked;screen()};
+  screen();panel();
+}
+function panel(){
+  const p=$('#p'),on=(s,f)=>p.querySelectorAll(s).forEach(b=>b.onclick=()=>f(+b.dataset.id,b));
+  if(tab==='run'){
+    p.innerHTML=`<div class="card"><h3>원격 실행 <span class="badge">최고 관리자</span></h3><div class="row"><select id="sel" style="flex:1">${D.order.map(i=>`<option value="${i}">${esc(ad(i).name)}</option>`).join('')||'<option>송출 광고 없음</option>'}</select><button class="solid" id="pl">재생</button></div>
+    <div class="row"><button id="al">전체 순환</button><button id="st">정지</button><button id="rb">재부팅</button></div><div class="muted" style="margin-top:10px">음량</div><input type="range" id="v" min="0" max="100" value="${dev.vol}"></div>`;
+    $('#pl').onclick=()=>exec('play',+$('#sel').value);$('#al').onclick=()=>exec('all');$('#st').onclick=()=>exec('stop');$('#rb').onclick=()=>exec('reboot');
+    $('#v').oninput=e=>{if(dev.online){dev.vol=+e.target.value;screen()}};$('#v').onchange=()=>say(dev.online?'음량 '+dev.vol:'실패: 장비가 오프라인입니다');
+  }
+  if(tab==='ads'){
+    const mine=D.ads.filter(a=>isTop()||a.by==='vendor'),pend=D.ads.filter(a=>!a.ok);
+    p.innerHTML=`<div class="card"><h3>${isTop()?'광고 올리기':'광고 올리고 승인 요청'}</h3><input type="file" id="f" accept="video/*,image/*"><div class="muted">올린 파일은 이 화면을 닫으면 사라집니다</div></div>
+    ${isTop()?`<div class="card"><h3>승인 대기 ${pend.length}건</h3>${pend.map(a=>`<div class="item"><span>${esc(a.name)}</span><button class="solid" data-ok data-id="${a.id}">승인</button><button data-no data-id="${a.id}">반려</button></div>`).join('')||'<span class="muted">없음</span>'}</div>
+    <div class="card"><h3>송출 목록 (순서)</h3>${D.order.map((i,n)=>`<div class="item"><span>${n+1}. ${esc(ad(i).name)}</span><button data-up data-id="${i}" ${n?'':'disabled'}>▲</button><button data-rm data-id="${i}">제외</button></div>`).join('')||'<span class="muted">없음</span>'}</div>`:''}
+    <div class="card"><h3>${isTop()?'전체 광고':'내 광고'}</h3>${mine.map(a=>`<div class="item"><span>${esc(a.name)}<br><span class="muted">${a.by==='vendor'?'업체':'본사'} · ${a.ok?(D.order.includes(a.id)?'송출 중':'승인됨'):'승인 대기'}</span></span>
+      ${isTop()&&a.ok&&!D.order.includes(a.id)?`<button data-add data-id="${a.id}">송출</button>`:''}${isTop()||!D.order.includes(a.id)?`<button data-del data-id="${a.id}">삭제</button>`:''}</div>`).join('')||'<span class="muted">올린 광고가 없습니다</span>'}</div>`;
+    $('#f').onchange=e=>{const f=e.target.files[0];if(!f)return;D.ads.push({id:D.seq++,name:f.name.slice(0,60),url:URL.createObjectURL(f),video:f.type.startsWith('video'),ok:isTop(),by:me});log((isTop()?'광고 등록: ':'승인 요청: ')+f.name);panel()};
+    const done=()=>{if(dev.mode!=='stop'&&!D.order.includes(dev.cur)){dev.mode='stop'}save();screen();panel()};
+    const drop=id=>{D.order=D.order.filter(i=>i!==id)};
+    on('[data-ok]',id=>{ad(id).ok=true;log('승인: '+ad(id).name);done()});
+    on('[data-no]',id=>{log('반려: '+ad(id).name);D.ads=D.ads.filter(a=>a.id!==id);done()});
+    on('[data-add]',id=>{D.order.push(id);log('송출 추가: '+ad(id).name);done()});
+    on('[data-rm]',id=>{drop(id);log('송출 제외: '+ad(id).name);done()});
+    on('[data-up]',id=>{const n=D.order.indexOf(id);[D.order[n-1],D.order[n]]=[D.order[n],D.order[n-1]];done()});
+    on('[data-del]',(id,b)=>{if(!sure(b))return;log('삭제: '+ad(id).name);drop(id);D.ads=D.ads.filter(a=>a.id!==id);done()});
+  }
+  if(tab==='ota'){
+    p.innerHTML=`<div class="card"><h3>업그레이드 파일 등록</h3><div class="muted">현재 장비 버전 ${esc(D.ver)}</div><div class="row"><input id="ver" placeholder="새 버전 (예: 1.0.1)" style="flex:1"><button id="reg">등록</button></div><div class="muted">시험판은 파일 대신 버전 번호만 등록합니다</div></div>
+    <div class="card"><h3>배포</h3>${D.releases.map((r,n)=>`<div class="item"><span>버전 ${esc(r.ver)} ${r.active?'<span class="badge">배포 중</span>':''}</span><button data-on data-id="${n}">${r.active?'배포 중지':'배포'}</button></div>`).join('')||'<span class="muted">등록된 버전 없음</span>'}
+    <div class="row"><button class="solid" id="go">장비 업그레이드 실행</button></div></div>`;
+    $('#reg').onclick=()=>{const v=$('#ver').value.trim().slice(0,20);if(!v)return;D.releases.push({ver:v,active:false});log('OTA 버전 등록: '+v);panel()};
+    on('[data-on]',n=>{const was=D.releases[n].active;D.releases.forEach(r=>r.active=false);D.releases[n].active=!was;log((was?'배포 중지: ':'배포: ')+D.releases[n].ver);panel()});
+    $('#go').onclick=()=>exec('upgrade');
+  }
+  if(tab==='log')p.innerHTML=`<div class="card"><h3>기록</h3>${D.log.map(l=>`<div class="item"><span>${esc(l.t)}</span><span class="muted">${esc(l.who)} · ${esc(l.at)}</span></div>`).join('')||'<span class="muted">없음</span>'}</div>`;
+  if(tab==='state')p.innerHTML=`<div class="card"><h3>장비 상태 (보기 전용)</h3><p>송출 광고 ${D.order.length}개</p><p class="muted">실행과 송출 결정은 최고 관리자만 할 수 있습니다.</p></div>`;
+}
+function draw(){
+  $('#who').hidden=$('#out').hidden=!me;
+  if(me)$('#who').textContent=(isTop()?'최고 관리자 · ':'업체 관리자 · ')+D.acc[me].id;
+  !D.acc?setup():!me?login():app();
+}
+$('#out').onclick=()=>{me=null;draw()};
+draw();
+</script><div style="text-align:center;padding:14px 14px calc(14px + env(safe-area-inset-bottom));font-size:13px"><a href="wireframe.html">화면 설계 보기</a></div>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
+</body></html>
