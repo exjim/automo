@@ -635,6 +635,10 @@ async function mock(req,p){
     if(!/^[\w.-]{2,32}$/.test(b.id||'')||by(D.users,b.id))return err('아이디는 영문·숫자 2자 이상(두 계정은 서로 다르게)');
     if((b.password||'').length<6)return err('비밀번호는 6자 이상');
     D.users.push(await mkUser(b.id,b.password,role,role==='store'?'aaaaaaaa':undefined,'',false));return save({ok:true})}
+  // 시험판: 비밀번호 없이 역할만 골라 들어간다
+  if(p==='/api/demo/enter'){const role=(await body()).role==='admin'?'admin':'store';let u=D.users.find(v=>v.role===role&&!v.mustChange)||D.users.find(v=>v.role===role);
+    if(!u){u=await mkUser(role==='admin'?'admin':'vendor',newId()+newId(),role,role==='store'?'aaaaaaaa':undefined,'',false);D.users.push(u)}
+    delete u.mustChange;D.session=u.id;return save(pub(u))}
   if(p==='/api/demo/reset'){mem.clear();await tx('readwrite',s=>s.clear());return json({ok:true})}
   if(p==='/api/login'){const b=await body(),u=by(D.users,String(b.id||'').trim());
     if(!u||u.hash!==await sha(u.id+'|'+b.password))return err('아이디 또는 비밀번호가 맞지 않습니다',401);
@@ -761,20 +765,13 @@ const ROLE={admin:'전체 관리자',store:'가게 관리자'};
 function showPick(){want='';$('#app').hidden=true;$('#login').hidden=true;$('#pick').hidden=false;$('#hero').play().catch(()=>{})}
 // 초기 화면 광고: 예시 영상 3개를 차례로 재생
 let heroN=1;$('#hero').onended=()=>{heroN=heroN%3+1;$('#hero').src=`sample${heroN}.mp4`;$('#hero').play().catch(()=>{})};
-showLogin=()=>{if(!want)return showPick();$('#app').hidden=true;$('#pick').hidden=true;$('#login').hidden=false;$('#lrole').textContent=ROLE[want]+' 로그인';
-  api('GET','/api/demo/status').then(st=>{first=!st[want];$('#lbtn').textContent=first?'비밀번호 정하고 시작':'로그인';
-    $('#lfirst').hidden=!first;if(first)$('#lid').value=want==='admin'?'admin':'vendor'})};
-let first=false;
-document.querySelectorAll('.rolebtn').forEach(b=>b.onclick=()=>{want=b.dataset.role;$('#lid').value='';$('#lpw').value='';$('#lerr').textContent='';showLogin()});
-$('#back').onclick=showPick;
+showLogin=()=>showPick();
+const enter=async role=>{want=role;await api('POST','/api/demo/enter',{role});tab='';await start();$('#pick').hidden=true};
+document.querySelectorAll('.rolebtn').forEach(b=>b.onclick=()=>enter(b.dataset.role).catch(x=>alert(x.message)));
+$('#pwbtn').hidden=true;$('#out').textContent='처음 화면';
 $('#out').onclick=async()=>{await api('POST','/api/logout').catch(()=>{});S=null;tab='';$('#modal').innerHTML='';showPick()};
-$('#lf').onsubmit=async e=>{e.preventDefault();$('#lerr').textContent='';
-  try{if(first)await api('POST','/api/demo/setup',{role:want,id:$('#lid').value.trim(),password:$('#lpw').value});first=false;
-    const u=await api('POST','/api/login',{id:$('#lid').value.trim(),password:$('#lpw').value});$('#lpw').value='';
-    if(u.role!==want){await api('POST','/api/logout');$('#lerr').textContent=ROLE[want]+' 계정이 아닙니다';return}
-    tab='';await start();$('#pick').hidden=true}catch(x){$('#lerr').textContent=x.message}};
 async function demoBoot(){
-  try{S=await api('GET','/api/state');start()}catch{showPick()}
+  showPick();
 }
 demoBoot();
 </script></body></html>
