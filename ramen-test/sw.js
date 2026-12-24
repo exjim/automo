@@ -1,5 +1,5 @@
 // 시험판: 관리 서버(server.js)의 /api 를 휴대폰 안에서 흉내 낸다. 화면(index.html)은 서버의 admin.html 그대로다.
-const CACHE='ramen-test-v3';
+const CACHE='ramen-test-v5';
 const FILES=['./','index.html','wireframe.html','manifest.webmanifest','icon-192.png',1,2,3].flatMap(f=>typeof f==='number'?[`sample${f}.mp4`,`thumb${f}.jpg`]:[f]);
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>clients.claim())));
